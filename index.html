@@ -69,7 +69,7 @@
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.6; text-autospace: normal; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 header.top { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
-.top-in { max-width: 1080px; margin: 0 auto; padding: 12px 16px; }
+.top-in { max-width: 1120px; margin: 0 auto; padding: 12px 16px; }
 .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .brand h1 { font-size: 1.15rem; margin: 0; letter-spacing: .02em; }
 .brand .std { font-size: .78rem; color: var(--muted); }
@@ -78,7 +78,7 @@ header.top { position: sticky; top: 0; z-index: 5; background: var(--bg); border
 .brand .crumb { font-size: .78rem; color: var(--muted); margin-right: -6px; }
 .brand .theme { margin-left: auto; }
 .lead { margin: 0; color: var(--ink2); font-size: .88rem; }
-.wrap { max-width: 1080px; margin: 0 auto; padding: 16px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 16px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
 .panel { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 760px) { .panel { grid-template-columns: minmax(0, 1fr); } }
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -143,7 +143,7 @@ footer a { color: inherit; }
 
 /* 支援リンク（DESIGN.md 4章）：本文の文字色を引き継ぎ、印刷では隠す */
 .support a { color: inherit; white-space: nowrap; }
-@media print { .support { display: none !important; } }
+@media print { footer { display: none !important; } }
 </style>
 </head>
 <body>
