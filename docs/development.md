@@ -10,7 +10,7 @@ js/clamp.js            計算（4 節リンクの解析、死点、締圧力、�
 js/app.js              画面処理（機構図、ドラッグ、グラフ、スライダと再生、結果の表示、テーマ、入力の保存、Service Worker の登録）
 sw.js                  オフライン用のキャッシュ処理（Service Worker）
 manifest.webmanifest   アプリとして追加するための設定
-og.png                 SNS 共有用の画像（tools/screenshots.py で作る）
+og.png                 SNS 共有用の画像（tools/make_og.py で作る）
 icons/                 アプリアイコン（tools/make_icons.py で作る）
 docs/screenshots/      README 用のスクリーンショット（tools/screenshots.py で撮る）
 tests/test.js          検算テスト
@@ -46,11 +46,23 @@ node tests/test.js    # 不一致があれば終了コード 1
 - README 用のスクリーンショットを撮り直す（docs/screenshots/ に保存）
 
 ```
-pip install playwright && python -m playwright install chromium
+pip install playwright pillow && python -m playwright install chromium
 npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開したフォルダを FONT_DIR に置く
-python -m http.server 8765   （リポジトリのルートで起動しておく）
 python tools/screenshots.py [FONT_DIR]
 ```
 
-- あわせて SNS 共有用の og.png（1200×630、地の色 #1d5c96）をリポジトリのルートに作る
-- 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を手元のフォントで返す
+- Python は 3.11 以上
+- スクリプトが一時的な HTTP サーバーを自分で立ててページを開く（`http.server` を別に起動しなくてよい）
+- 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を FONT_DIR のフォントで返す
+- og.png はこのスクリプトでは作らない（下の `tools/make_og.py`）
+
+### `tools/make_og.py`
+
+- SNS 共有用の og.png（1200×630、地の色 #1d5c96）をリポジトリのルートに作る。左にツール名・説明・規格や手法の札、右にツールの中身が分かる図を描く（画面のスクリーンショットは使わない）
+- ツール名・説明・札を変えたら作り直す。変えるのはファイルの上の「ツールごとに変えるところ」だけ
+
+```
+python tools/make_og.py [TTF のフォルダ]
+```
+
+- 字体は BIZ UDPゴシックの TTF（`BIZUDPGothic-Regular.ttf`・`BIZUDPGothic-Bold.ttf`、Google Fonts の `ofl/bizudpgothic`）。置いたフォルダを引数で指定する。Windows に入っていれば指定は要らない
