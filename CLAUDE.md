@@ -9,7 +9,7 @@
   ```
 
 ## 作業の前に
-- `DEVELOPMENT.md` を読む（ファイル構成・単位・実装のメモ・公開の手順がある）。
+- `docs/development.md` を読む（ファイル構成・単位・実装のメモ・公開の手順がある）。
 - 画面・README の色・字体・文言・配置は kotaooka/qc-workbench の `DESIGN.md` に従う。
 
 ## push する前に（CI と同じ確認。すべて通るまで push しない）
@@ -24,4 +24,4 @@ node tests/test.js
 ## 公開ファイルを更新したとき
 - 公開しているファイル（ページ・JS・アイコン・文言）を変えたら `sw.js` の `VERSION` を上げる。上げないと PWA で古い版が残る。
 - 公開に新しいファイルを加えたら `sw.js` の `ASSETS` にも足す。
-- 見た目を変えたら `docs/screenshots/` と `og.png` を撮り直す（手順は DEVELOPMENT.md の「ツールの使い方」）。
+- 見た目を変えたら `docs/screenshots/` と `og.png` を撮り直す（手順は docs/development.md の「ツールの使い方」）。

@@ -1,6 +1,6 @@
 # 開発者向け情報（clamp-calc）
 
-利用者向けの説明は [README.md](README.md) にあります。
+利用者向けの説明は [README.md](../README.md) にあります。
 
 ## ファイル構成
 
@@ -15,6 +15,7 @@ icons/                 アプリアイコン（tools/make_icons.py で作る）
 docs/screenshots/      README 用のスクリーンショット（tools/screenshots.py で撮る）
 tests/test.js          検算テスト
 .github/workflows/     push 時の自動テスト
+docs/development.md    この文書
 ```
 
 ## 更新して公開するとき
