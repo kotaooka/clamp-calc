@@ -37,3 +37,19 @@ node tests/test.js    # 不一致があれば終了コード 1
 - **操作力**：隣り合う 2 点の差分で `Fh = k·δ·dδ / (n·dH)`。n はハンドル軸（握りと回転中心を結ぶ線）に直角な単位ベクトルで、握りが閉じる向きに動く側に向ける
 - **入力の保存**：localStorage のキー `clamp-calc-inputs`。読み書きはすべて try/catch で囲み、保存できない環境でも動きます
 - **テーマ**：QC Workbench の全ツールで共通のキー `qc-workbench-theme`
+
+## ツールの使い方
+
+### `tools/screenshots.py`
+
+- README 用のスクリーンショットを撮り直す（docs/screenshots/ に保存）
+
+```
+pip install playwright && python -m playwright install chromium
+npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開したフォルダを FONT_DIR に置く
+python -m http.server 8765   （リポジトリのルートで起動しておく）
+python tools/screenshots.py [FONT_DIR]
+```
+
+- あわせて SNS 共有用の og.png（1200×630、地の色 #1d5c96）をリポジトリのルートに作る
+- 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を手元のフォントで返す

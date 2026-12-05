@@ -1,26 +1,22 @@
-// 画面処理：入力の読み取り、機構の作図とドラッグ、グラフ、結果の表示、テーマ、オフライン対応
 (function () {
   'use strict';
   const { analyze, EXAMPLES } = window.ClampCalc;
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  // 3 桁区切りで d 桁に丸める
   const fmt = (v, d = 0) => !Number.isFinite(v) ? '―' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const fN = v => fmt(v, Math.abs(v) >= 100 ? 0 : 1);       // 力 [N]
-  const fA = v => fmt(v, Math.abs(v) >= 10 ? 1 : 2);        // 角度 [°]
+  const fN = v => fmt(v, Math.abs(v) >= 100 ? 0 : 1);
+  const fA = v => fmt(v, Math.abs(v) >= 10 ? 1 : 2);
   function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2200); }
-  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境 */ } } };
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
   const KEY = 'clamp-calc-inputs';
   const NAMES = ['A', 'B', 'C', 'D', 'S', 'H'];
 
-  // 点の説明（ハンドルの付き方で B・C・D の呼び方が変わる）
   const DESC = {
     arm: { A: '押えアームの支点（台座）', B: '押えアームとハンドルの結合点', C: 'ハンドルとリンクの結合点', D: 'リンクの支点（台座）', S: 'スピンドル先端（ワークに当たる点）', H: 'ハンドルの握り位置' },
     base: { A: '押えアームの支点（台座）', B: '押えアームとリンクの結合点', C: 'リンクとハンドルの結合点', D: 'ハンドルの支点（台座）', S: 'スピンドル先端（ワークに当たる点）', H: 'ハンドルの握り位置' }
   };
 
-  // ---- 入力 ----
   const num = s => { const t = String(s ?? '').trim().replace(/[０-９．－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/,/g, ''); return t === '' ? NaN : Number(t); };
   let st = null;
   function fromExample(type) {
@@ -51,7 +47,6 @@
   }
   document.querySelectorAll('#type button').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.v === st.type) return;
-    // 付き方を変えたら、その付き方の例に入れ替える（点の意味が変わるため）
     const z = st.zoom; st = fromExample(b.dataset.v); st.zoom = z;
     setType(st.type); fillFields(); atLock(); save(); render();
     toast('ハンドルの付き方を変えたので、その例を入れました');
@@ -76,7 +71,6 @@
     return { type: st.type, P, k, e, op, rated: rf > 0 && rr > 0 ? { F: rf, r: rr } : null };
   }
 
-  // ---- 表示するハンドル角（null = ロック位置） ----
   let cur = null, res = null, inp = null;
   function atLock() { cur = null; stopPlay(); }
   function curIndex() {
@@ -87,7 +81,6 @@
     return s.t < 0.5 ? s.i : s.i + 1;
   }
 
-  // ---- 作図：機構 ----
   let frozen = null;
   function frame(pts, W, H, pad) {
     if (frozen) return frozen;
@@ -128,7 +121,6 @@
     const lock = res && !res.error ? res.poses[res.poses.length - 1] : { ...lockP, pivot: st.type === 'arm' ? lockP.B : lockP.D };
     const q = iCur >= 0 ? res.poses[iCur] : lock;
     const yc = res && !res.error ? res.poses[res.iDC].S[1] + inp.e : lock.S[1];
-    // 図の範囲：全開からロックまでの全姿勢が収まるように（ハンドルを動かしても図が動かない）
     const pts = [];
     const src = res && !res.error ? res.poses.filter((_, i, a) => i % 25 === 0 || i === a.length - 1) : [lock];
     src.forEach(p => NAMES.forEach(k => pts.push(p[k])));
@@ -138,40 +130,30 @@
     lastFrame = F;
     let s = svgOpen(W, H, 'トグルクランプの機構図') + gridLines(W, H);
     const ink = css('--ink'), mut = css('--muted'), sf = css('--surface'), ln = css('--line');
-    // 台座（A・D と底板）
     const bx0 = Math.min(lockP.A[0], lockP.D[0]) - 10, bx1 = Math.max(lockP.A[0], lockP.D[0]) + 10;
     s += `<polygon points="${pl(F, [[bx0, base], [bx1, base], [lockP.A[0] + 6, lockP.A[1]], [lockP.A[0] - 6, lockP.A[1]]])}" fill="${ln}" fill-opacity=".7"/>`;
     s += `<polygon points="${pl(F, [[bx0, base], [bx1, base], [lockP.D[0] + 6, lockP.D[1]], [lockP.D[0] - 6, lockP.D[1]]])}" fill="${ln}" fill-opacity=".7"/>`;
-    // ワーク（当たり面 yc より下）
     const wx0 = lockP.S[0] - 22, wx1 = lockP.S[0] + 22;
     const [p0x, p0y] = F.P([wx0, yc]), [p1x, p1y] = F.P([wx1, base]);
     s += `<rect x="${p0x}" y="${p0y}" width="${p1x - p0x}" height="${Math.max(0, p1y - p0y)}" fill="${ln}" fill-opacity=".45" stroke="${mut}" stroke-width="1"/>`;
     if (p1y - p0y > 16) s += `<text x="${(p0x + p1x) / 2}" y="${p1y - 5}" font-size="11" fill="${mut}" text-anchor="middle">ワーク</text>`;
-    // 底板の線
     const [g0x, gy] = F.P([Math.min(bx0, wx0) - 8, base]), [g1x] = F.P([Math.max(bx1, wx1) + 8, base]);
     s += `<line x1="${g0x}" x2="${g1x}" y1="${gy}" y2="${gy}" stroke="${mut}" stroke-width="1.5"/>`;
-    // ロック位置の残像（ほかの姿勢を表示しているとき）
     if (iCur >= 0 && iCur !== res.poses.length - 1) s += bodies(F, lock, st.type, { ghost: true });
-    // 死点の線 B–D
     s += `<line x1="${F.P(q.B)[0]}" y1="${F.P(q.B)[1]}" x2="${F.P(q.D)[0]}" y2="${F.P(q.D)[1]}" stroke="${mut}" stroke-width="1" stroke-dasharray="5 4"/>`;
     s += bodies(F, q, st.type, {});
-    // 支点・結合点
     ['A', 'B', 'C', 'D'].forEach(k => { const [x, y] = F.P(q[k]); s += `<circle cx="${x}" cy="${y}" r="4.5" fill="${sf}" stroke="${ink}" stroke-width="1.6"/>`; });
-    // スピンドル先端
     { const [x, y] = F.P(q.S); s += `<path d="M${x - 6} ${y - 10} L${x + 6} ${y - 10} L${x} ${y} Z" fill="${ink}"/>`; }
-    // 締圧力の矢印（ワークからの反力。上向き）
     if (iCur >= 0 && res.F[iCur] > 0) {
       const [x, y] = F.P(q.S), c1 = css('--s1');
       s += `<line x1="${x + 14}" y1="${y + 26}" x2="${x + 14}" y2="${y + 4}" stroke="${c1}" stroke-width="2.4"/><path d="M${x + 9} ${y + 10} L${x + 14} ${y + 2} L${x + 19} ${y + 10}" fill="none" stroke="${c1}" stroke-width="2.4"/>`;
       s += `<text x="${x + 22}" y="${y + 22}" font-size="12" fill="${c1}" font-family="${esc(css('--f-num'))}">F ${esc(fN(res.F[iCur]))} N</text>`;
     }
-    // 名前
     NAMES.forEach(k => {
       const [x, y] = F.P(q[k]);
       const dx = k === 'S' ? -16 : k === 'H' ? 10 : 8, dy = k === 'S' ? -12 : -8;
       s += `<text x="${x + dx}" y="${y + dy}" font-size="13" font-weight="700" fill="${ink}" font-family="${esc(css('--f-num'))}">${k}</text>`;
     });
-    // ドラッグのつまみ（ロック位置を表示しているときだけ）
     if (iCur < 0 || iCur === res.poses.length - 1) {
       const acc = css('--accent');
       NAMES.forEach(k => {
@@ -182,7 +164,6 @@
     $('mech').innerHTML = s + '</svg>';
   }
 
-  // ドラッグ（ロック位置の点を動かす）
   const stepOf = span => 10 ** Math.floor(Math.log10(span / 300));
   const snap = (v, stp) => String(+(Math.round(v / stp) * stp).toFixed(Math.max(0, -Math.round(Math.log10(stp)))));
   let drag = null;
@@ -191,7 +172,7 @@
     const h = e.target.closest('.hd'); if (!h || !lastFrame) return;
     e.preventDefault(); stopPlay();
     drag = { k: h.dataset.k, F: lastFrame }; frozen = drag.F;
-    try { mech.setPointerCapture(e.pointerId); } catch (err) { /* 古いブラウザ */ }
+    try { mech.setPointerCapture(e.pointerId); } catch (err) { }
     mech.classList.add('dragging');
   });
   mech.addEventListener('pointermove', e => {
@@ -208,7 +189,6 @@
   const endDrag = () => { if (!drag) return; drag = null; frozen = null; mech.classList.remove('dragging'); save(); render(); };
   mech.addEventListener('pointerup', endDrag); mech.addEventListener('pointercancel', endDrag);
 
-  // ---- グラフ ----
   function niceTicks(lo, hi, nt = 4) {
     const span = hi - lo || 1, raw = span / nt, p = 10 ** Math.floor(Math.log10(raw));
     const m = [1, 2, 2.5, 5, 10].find(v => v * p >= raw) * p;
@@ -218,7 +198,6 @@
   let plotMap = null;
   function drawPlot() {
     if (!res || res.error) { $('plot').innerHTML = ''; plotMap = null; return; }
-    // 狭い画面では描く幅を詰めて、文字が小さくなりすぎないようにする
     const W = $('plot').clientWidth < 480 ? 400 : 560, H = W < 560 ? 300 : 330, L = 50, R = 12, T = 14, gap = 30, ph = (H - T - 30 - gap) / 2;
     const n = res.phi.length, pEnd = res.phi[n - 1];
     let xmin = res.phi[0];
@@ -243,26 +222,21 @@
       yt.t.forEach(v => { const y = Y(v); if (y < p.y0 - 0.5 || y > p.y0 + ph + 0.5) return; s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${v === 0 ? mut : gr}"/><text x="${L - 6}" y="${y + 4}" font-size="11" fill="${ink2}" text-anchor="end" font-family="${num}">${esc(fmt(v, yt.step < 1 ? 1 : 0))}</text>`; });
       xt.t.forEach(v => { const x = X(v); s += `<line x1="${x}" x2="${x}" y1="${p.y0}" y2="${p.y0 + ph}" stroke="${gr}"/>`; });
       s += `<text x="${L + 6}" y="${p.y0 + 14}" font-size="11" fill="${ink2}">${esc(p.name)}</text>`;
-      // 線（間引いて描く）
       let d = ''; const stp = Math.max(1, Math.floor(n / 1200));
       for (let i = i0; i < n; i += stp) d += `${d ? 'L' : 'M'}${X(res.phi[i]).toFixed(1)} ${Y(p.arr[i]).toFixed(1)}`;
       d += `L${X(res.phi[n - 1]).toFixed(1)} ${Y(p.arr[n - 1]).toFixed(1)}`;
       s += `<path d="${d}" fill="none" stroke="${p.c}" stroke-width="2.2" stroke-linejoin="round"/>`;
     }
-    // 目盛（横軸）
     const yb = T + 2 * ph + gap;
     xt.t.forEach(v => { s += `<text x="${X(v)}" y="${yb + 15}" font-size="11" fill="${ink2}" text-anchor="middle" font-family="${num}">${esc(fmt(v, xt.step < 1 ? 1 : 0))}</text>`; });
     s += `<text x="${W - R}" y="${yb + 28}" font-size="11" fill="${ink2}" text-anchor="end">ハンドル角（死点0°）[°]</text>`;
-    // 当たり始め・死点・ロックの線
     const marks = [[res.phiContact, '当たり'], [0, '死点'], [pEnd, 'ロック']];
     marks.forEach(([v, t], j) => {
       if (v == null || v < xmin) return; const x = X(v);
       s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${yb}" stroke="${mut}" stroke-dasharray="4 3"/>`;
       s += `<text x="${x + (j === 2 ? -4 : 4)}" y="${yb - 6}" font-size="10.5" fill="${mut}" text-anchor="${j === 2 ? 'end' : 'start'}">${t}</text>`;
     });
-    // 最大操作力の点
     { const x = X(res.phiFhMax), y = panels[1].Y(res.FhMax); s += `<circle cx="${x}" cy="${y}" r="3.5" fill="${panels[1].c}"/><text x="${x + 7}" y="${y + 4}" font-size="11" fill="${ink2}" font-family="${num}">最大${esc(fN(res.FhMax))} N</text>`; }
-    // 今のハンドル角
     const ic = curIndex(), vc = res.phi[ic];
     if (vc >= xmin) {
       const x = X(vc); s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${yb}" stroke="${css('--accent')}" stroke-width="1.6"/>`;
@@ -271,7 +245,6 @@
     $('plot').innerHTML = s + '</svg>';
     plotMap = { inv: x => xmin + (x - L) / (W - L - R) * (xmax - xmin), W };
   }
-  // グラフを横になぞると、そのハンドル角の姿勢を出す
   const plot = $('plot');
   let plotDrag = false;
   function plotAt(e) {
@@ -283,12 +256,11 @@
     if (cur >= p[p.length - 1]) cur = null;
     renderView();
   }
-  plot.addEventListener('pointerdown', e => { plotDrag = true; try { plot.setPointerCapture(e.pointerId); } catch (err) { /* 古いブラウザ */ } plotAt(e); });
+  plot.addEventListener('pointerdown', e => { plotDrag = true; try { plot.setPointerCapture(e.pointerId); } catch (err) { } plotAt(e); });
   plot.addEventListener('pointermove', e => { if (plotDrag) plotAt(e); });
   plot.addEventListener('pointerup', () => { plotDrag = false; });
   plot.addEventListener('pointercancel', () => { plotDrag = false; });
 
-  // ---- スライダと再生 ----
   const ang = $('ang');
   ang.addEventListener('input', () => {
     if (!res || res.error) return; stopPlay();
@@ -305,10 +277,9 @@
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { cur = a; renderView(); return; }
     const T0 = performance.now(), dur = 3200;
     $('play').textContent = '止める';
-    // 開く → 閉じる。死点の付近はゆっくり（時間を角度の 3 乗根で割り振る）
     const step = now => {
-      const t = ((now - T0) % (2 * dur)) / dur, u = t < 1 ? 1 - t : t - 1; // 1 → 0 → 1
-      const w = Math.cbrt(2 * u - 1); // −1（全開）〜 0（死点）〜 1（ロック）
+      const t = ((now - T0) % (2 * dur)) / dur, u = t < 1 ? 1 - t : t - 1;
+      const w = Math.cbrt(2 * u - 1);
       cur = Math.min(b, Math.max(a, w <= 0 ? -w * a : w * b));
       if (cur >= b - 1e-9) cur = null;
       renderView();
@@ -317,7 +288,6 @@
     raf = requestAnimationFrame(step);
   });
 
-  // ---- 結果 ----
   const copyRows = [];
   function renderResults() {
     const msgs = [];
@@ -347,7 +317,6 @@
       ...NAMES.map(k => [`点${k}（X, Y）`, `${inp.P[k][0]}, ${inp.P[k][1]}`, 'mm']),
       ['等価剛性k', String(inp.k), 'N/mm'], ['調整量e', String(inp.e), 'mm'], ['ハンドル操作角度', String(inp.op), '°']);
 
-    // 注意と判定の理由
     if (res.beta < 0.05) msgs.push(['warn', '! ロック位置が死点とほぼ同じです。ストッパで死点を少し越えた位置に止まるようにしないと、ワークからの反力でハンドルが開くおそれがあります。']);
     if (res.Flock <= 0) msgs.push(['err', '× ロック位置ではスピンドルが当たり面から離れ、締圧力が0です。調整量を増やすか、死点越え角を小さくしてください。']);
     if (res.contactAtOpen) msgs.push(['warn', '! 全開でもスピンドルが当たり面に届いています。調整量か開き角を見直してください。']);
@@ -385,12 +354,11 @@
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
     function fallback() {
       const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
-      let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* 失敗 */ }
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) { }
       ta.remove(); toast(ok ? 'コピーしました。Excelに貼り付けられます' : 'コピーできませんでした。表を選んでコピーしてください');
     }
   });
 
-  // ---- テーマ（QC Workbench の全ツールで共通のキー） ----
   const THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: '表示：自動', light: '表示：ライト', dark: '表示：ダーク' }, THEME_KEY = 'qc-workbench-theme';
   const readTheme = () => { try { const t = localStorage.getItem(THEME_KEY); return THEMES.includes(t) ? t : 'auto'; } catch (e) { return 'auto'; } };
   let theme = readTheme();
@@ -400,21 +368,18 @@
   }
   $('themeBtn').addEventListener('click', () => {
     theme = THEMES[(THEMES.indexOf(theme) + 1) % 3];
-    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* 保存できない環境 */ }
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { }
     applyTheme(theme);
   });
   window.addEventListener('storage', e => { if (e.key === THEME_KEY || e.key === null) { theme = readTheme(); applyTheme(theme); } });
   applyTheme(theme);
-  // テーマが変わったら図の色を描き直す
   new MutationObserver(() => renderView()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => renderView());
   let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderView, 150); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderView());
 
-  // ---- 初期表示 ----
   setType(st.type); fillFields(); render();
 
-  // ---- オフライン対応 ----
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js').then(reg => {
@@ -422,7 +387,7 @@
           const w = reg.installing; if (!w) return;
           w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('新しい版を取り込みました。開き直すと反映されます'); });
         });
-      }).catch(() => { /* 登録できない環境 */ });
+      }).catch(() => { });
     });
   }
 })();

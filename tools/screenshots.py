@@ -1,10 +1,3 @@
-# README 用のスクリーンショットを撮り直す（docs/screenshots/ に保存）
-#   pip install playwright && python -m playwright install chromium
-#   npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開したフォルダを FONT_DIR に置く
-#   python -m http.server 8765   （リポジトリのルートで起動しておく）
-#   python tools/screenshots.py [FONT_DIR]
-# あわせて SNS 共有用の og.png（1200×630、地の色 #1d5c96）をリポジトリのルートに作る
-# 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を手元のフォントで返す
 import sys, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -38,7 +31,6 @@ def open_page(b, **ctx):
     ok = pg.evaluate("""async () => { await document.fonts.ready;
         return [document.fonts.check("15px 'BIZ UDPGothic'", "締圧力"), document.fonts.check("15px 'IBM Plex Mono'", "1,036")]; }""")
     assert all(ok), f'フォント未読込: {ok}'
-    # 保存した入力を消して例から始める
     pg.evaluate("localStorage.removeItem('clamp-calc-inputs')"); pg.reload(); pg.wait_for_load_state('networkidle')
     pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
     return pg
@@ -47,13 +39,11 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     pg = open_page(b, viewport={'width': 1100, 'height': 1000}, color_scheme='light')
     pg.screenshot(path=str(OUT / 'main.png'), full_page=False)
-    # ハンドルを死点の手前まで開いた姿勢
     pg.evaluate("""() => { const a = document.getElementById('ang'); a.value = -2.5; a.dispatchEvent(new Event('input')); }""")
     pg.wait_for_timeout(200)
     pg.evaluate("window.scrollTo(0, document.getElementById('plot').getBoundingClientRect().top + scrollY - 200)")
     pg.wait_for_timeout(200)
     pg.screenshot(path=str(OUT / 'plot.png'), full_page=False)
-    # og.png：例のグラフを地の色の上に置く
     svg = pg.evaluate("document.querySelector('#plot svg').outerHTML")
     o = b.new_context(viewport={'width': 1200, 'height': 630}, service_workers='block').new_page()
     route_fonts(o)

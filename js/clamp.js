@@ -1,20 +1,3 @@
-// 下方押え型トグルクランプの計算（リンク機構の幾何解析と、当たり部の弾性モデル）。ブラウザでも Node でも読み込める
-//
-// 機構は 4 節リンクとして扱う。座標は mm、Y 上向き。ロックした（ストッパに当たった）姿勢で点を与える
-//   A：押えアームの支点（台座）      D：もう一つの台座側の支点
-//   B：押えアームとカップラの結合点   C：カップラとロッカの結合点
-//   S：スピンドル（押えボルト）が付く点（押えアーム上）
-//   H：ハンドルの握り位置
-// 押えアーム = A・B・S、カップラ = B・C、ロッカ = D・C
-// ハンドルの付き方
-//   'arm'  ：ハンドルが押えアームに付く（カップラがハンドル。握り H はカップラ上）。垂直ハンドル式に多い
-//   'base' ：ハンドルが台座に付く（ロッカがハンドル。握り H はロッカ上）。水平ハンドル式に多い
-// 死点：B・C・D が一直線に並ぶ姿勢。このとき押えアームが最も下がる
-//
-// 締圧力は「剛体リンクとして動かしたときにスピンドルが当たり面に食い込む量 δ」に、
-// 機構・スピンドル・ワークをまとめた等価剛性 k を掛けて求める（F = k·δ）。
-// 当たり面の高さは「死点で δ = e（調整量）になる高さ」とする。
-// ハンドル操作力は仮想仕事の原理で求める（F·dδ = Fh·(握りの移動量のうちハンドルに直角な成分)）。摩擦・自重・戻しばねは入れない
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.ClampCalc = factory();
@@ -27,10 +10,8 @@
   const ang = v => Math.atan2(v[1], v[0]);
   const cross = (u, v) => u[0] * v[1] - u[1] * v[0];
   const rot = (v, t) => [v[0] * Math.cos(t) - v[1] * Math.sin(t), v[0] * Math.sin(t) + v[1] * Math.cos(t)];
-  // 角度の差を −π〜π に収める
   const wrap = t => { while (t > Math.PI) t -= 2 * Math.PI; while (t < -Math.PI) t += 2 * Math.PI; return t; };
 
-  // 2 つの円の交点（中心 p0 半径 r0、中心 p1 半径 r1）。交わらなければ null
   function circles(p0, r0, p1, r1) {
     const dv = sub(p1, p0), dd = len(dv);
     if (dd < 1e-12 || dd > r0 + r1 + 1e-9 || dd < Math.abs(r0 - r1) - 1e-9) return null;
@@ -41,7 +22,6 @@
     return [[m[0] + h * n[0], m[1] + h * n[1]], [m[0] - h * n[0], m[1] - h * n[1]]];
   }
 
-  // 入力の点の検査。問題があれば文言を返す
   function checkPoints(P) {
     const names = ['A', 'B', 'C', 'D', 'S', 'H'];
     for (const k of names) {
@@ -53,12 +33,11 @@
     return null;
   }
 
-  // ロッカの角度 psi での姿勢。prevB に近いほうの組み立て方を選ぶ（連続して動かすため）
   function makePoser(P, type) {
     const a = len(sub(P.B, P.A)), c = len(sub(P.C, P.B)), d = len(sub(P.C, P.D));
-    const th0 = ang(sub(P.B, P.A));          // 押えアームの基準角
-    const cp0 = ang(sub(P.C, P.B));          // カップラの基準角
-    const ps0 = ang(sub(P.C, P.D));          // ロッカの基準角
+    const th0 = ang(sub(P.B, P.A));
+    const cp0 = ang(sub(P.C, P.B));
+    const ps0 = ang(sub(P.C, P.D));
     const vS = sub(P.S, P.A);
     const vH = type === 'arm' ? sub(P.H, P.B) : sub(P.H, P.D);
     return {
@@ -73,15 +52,12 @@
         const S = add(P.A, rot(vS, dth));
         const H = type === 'arm' ? add(B, rot(vH, dcp)) : add(P.D, rot(vH, psi - ps0));
         const pivot = type === 'arm' ? B : P.D;
-        const hAng = type === 'arm' ? ang(sub(C, B)) : psi; // ハンドル（剛体）の向き
+        const hAng = type === 'arm' ? ang(sub(C, B)) : psi;
         return { psi, A: P.A, B, C, D: P.D, S, H, pivot, th: dth, hAng };
       }
     };
   }
 
-  // 解析。o = { type, P, k, e, op, rated: { F, r } }
-  //   k：等価剛性 [N/mm]  e：死点での食い込み量（調整量）[mm]  op：ハンドル操作角度 [°]
-  //   rated：カタログの締圧力 F [N] と、その値が出るスピンドル位置（支点 A からの水平距離）r [mm]。省略可
   function analyze(o) {
     const P = o.P, type = o.type === 'base' ? 'base' : 'arm';
     const bad = checkPoints(P);
@@ -94,7 +70,6 @@
     const ref = poser.at(poser.psi0, P.B);
     if (!ref || len(sub(ref.B, P.B)) > 1e-6) return { error: 'この点の組み合わせではリンクが組み立てられません。' };
 
-    // 死点へ向かう向き：スピンドルが下がるほう
     const h = 0.02 * RAD;
     const yP = poser.at(poser.psi0 + h, P.B), yM = poser.at(poser.psi0 - h, P.B);
     let dir;
@@ -102,15 +77,13 @@
     else if (yP) dir = 1; else if (yM) dir = -1;
     else return { error: 'この点の組み合わせではリンクが動きません。' };
 
-    // ロック位置から死点を越えて、開いた位置まで（ハンドルが op 回るまで）たどる
     const poses = [ref];
     let prev = ref, hTot = 0, end = 'op', hSign = 0;
     const maxN = Math.ceil(360 * RAD / h);
     for (let i = 1; i <= maxN; i++) {
       const q = poser.at(poser.psi0 + dir * i * h, prev.B);
       if (!q) { end = 'limit'; break; }
-      q.hUn = (prev.hUn ?? prev.hAng) + wrap(q.hAng - prev.hAng); // ハンドル角を連続にする
-      // ハンドルの回る向きが途中で逆になったら、そこで止める（それより先はハンドルを開く操作にならない）
+      q.hUn = (prev.hUn ?? prev.hAng) + wrap(q.hAng - prev.hAng);
       const st = q.hUn - (prev.hUn ?? prev.hAng);
       if (hSign === 0 && Math.abs(st) > 1e-9) hSign = Math.sign(st);
       else if (hSign !== 0 && st * hSign < -1e-12) { end = 'reverse'; break; }
@@ -121,13 +94,10 @@
     }
     ref.hUn = ref.hAng;
 
-    // 死点 = スピンドルの高さが最も低いところ（たどった順で最初の極小）
     let iDC = -1;
     for (let i = 1; i < poses.length - 1; i++) {
       if (poses[i].S[1] <= poses[i - 1].S[1] && poses[i].S[1] < poses[i + 1].S[1]) { iDC = i; break; }
     }
-    // ロック位置そのものが死点のとき（両隣とも高い）
-    // （下がるほうへ動かしても上がる = ロック位置がちょうど死点）
     if (iDC < 0 && poses.length > 1 && poses[1].S[1] > ref.S[1]) iDC = 0;
     if (iDC < 0) {
       return { error: end === 'limit'
@@ -137,13 +107,12 @@
           : 'ハンドル操作角度の範囲に死点がありません。点の位置か操作角度を見直してください。' };
     }
 
-    // 開いた側を先頭に並べ直す（閉じる向きに番号が増える）
     const seq = poses.slice().reverse();
     const n = seq.length, iD = n - 1 - iDC;
     const hDC = seq[iD].hUn;
-    const sgn = Math.sign(seq[n - 1].hUn - seq[0].hUn) || 1; // 閉じる向きを正にする
+    const sgn = Math.sign(seq[n - 1].hUn - seq[0].hUn) || 1;
     const yDC = seq[iD].S[1];
-    const yc = yDC + o.e; // 当たり面の高さ
+    const yc = yDC + o.e;
 
     const phi = [], F = [], Fh = [], delta = [];
     for (const q of seq) {
@@ -152,7 +121,6 @@
       delta.push(dl);
       F.push(o.k * dl);
     }
-    // ハンドル操作力（握りに、ハンドルに直角に掛ける力。閉じる向きに押すのを正）
     for (let i = 0; i < n; i++) {
       const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1);
       const dH = sub(seq[i1].H, seq[i0].H);
@@ -165,22 +133,18 @@
     }
 
     const lock = seq[n - 1], dc = seq[iD], open = seq[0];
-    // 当たり始め
     let iC = F.findIndex(v => v > 0);
     const contactAtOpen = iC === 0;
-    // 最大のハンドル操作力
     let iMax = 0; for (let i = 1; i < n; i++) if (Fh[i] > Fh[iMax]) iMax = i;
 
-    // 死点でのリンク力と支点 A の反力（死点ではハンドル操作力が 0 なので、カップラは 2 力部材）
     const Fdc = o.k * o.e;
     const u = (() => { const v = sub(dc.B, dc.C), l = len(v); return [v[0] / l, v[1] / l]; })();
     const rS = sub(dc.S, dc.A), rB = sub(dc.B, dc.A);
-    const tauS = rS[0] * Fdc;          // 当たり面からスピンドルに上向き Fdc
+    const tauS = rS[0] * Fdc;
     const arm = cross(rB, u);
-    const FL = Math.abs(arm) > 1e-12 ? -tauS / arm : NaN; // 圧縮を正
+    const FL = Math.abs(arm) > 1e-12 ? -tauS / arm : NaN;
     const RA = Number.isFinite(FL) ? len([-(FL * u[0]), -(Fdc + FL * u[1])]) : NaN;
 
-    // カタログ値からの許容締圧力（支点からの距離に反比例するとみなす）
     const rLock = Math.abs(lock.S[0] - lock.A[0]);
     let allow = null;
     if (o.rated && o.rated.F > 0 && o.rated.r > 0 && rLock > 1e-9) {
@@ -189,21 +153,20 @@
 
     return {
       type, poses: seq, phi, F, Fh, delta, iDC: iD, iContact: iC, iMaxFh: iMax, end, contactAtOpen,
-      beta: phi[n - 1],                         // 死点越え角 [°]
+      beta: phi[n - 1],
       opReached: Math.abs(seq[n - 1].hUn - seq[0].hUn) / RAD,
-      Fpeak: Fdc,                               // 最大締圧力（死点）[N]
-      Flock: F[n - 1],                          // ロック時の締圧力 [N]
-      deltaLock: delta[n - 1],                  // ロック時の食い込み量 [mm]
-      dropLock: lock.S[1] - yDC,                // 死点からロック位置までのスピンドルの戻り [mm]
+      Fpeak: Fdc,
+      Flock: F[n - 1],
+      deltaLock: delta[n - 1],
+      dropLock: lock.S[1] - yDC,
       FhMax: Fh[iMax], phiFhMax: phi[iMax],
       phiContact: iC >= 0 ? phi[iC] : null,
-      armOpen: Math.abs(wrap(open.th - lock.th)) / RAD, // 押えアームの開き角 [°]
-      liftOpen: open.S[1] - lock.S[1],          // 開いたときのスピンドルの持ち上がり [mm]
+      armOpen: Math.abs(wrap(open.th - lock.th)) / RAD,
+      liftOpen: open.S[1] - lock.S[1],
       FLink: FL, RA, rLock, allow
     };
   }
 
-  // ハンドル角（死点基準）phi での姿勢と値を、隣り合う点の線形補間で返す
   function sampleAt(res, phi) {
     const p = res.phi, n = p.length;
     if (phi <= p[0]) return { i: 0, t: 0 };
@@ -213,7 +176,6 @@
     return { i: lo, t: (phi - p[lo]) / ((p[hi] - p[lo]) || 1) };
   }
 
-  // 例：垂直ハンドル式（ハンドルが押えアームに付く）と水平ハンドル式（ハンドルが台座に付く）の寸法の例。実在の製品の寸法ではない
   const EXAMPLES = {
     arm: { type: 'arm', P: { A: [0, 30], B: [-10, 70], C: [-26.8, 44.5], D: [-45, 20], S: [70, 30], H: [-15, 200] }, k: 3000, e: 0.4, op: 60, rated: { F: 3000, r: 40 } },
     base: { type: 'base', P: { A: [0, 30], B: [-14, 52], C: [-24.5, 37.2], D: [-34, 22], S: [70, 30], H: [-170, 40] }, k: 2000, e: 0.3, op: 80, rated: { F: 1500, r: 40 } }
