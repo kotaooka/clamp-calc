@@ -16,6 +16,7 @@
 ```
 node tests/test.js
 ```
+- push の前に、qc-workbench-new-tool スキルの「push の前の確認」（`references/verify.md`）を行う（上の検査に加え、sw.js の更新漏れ、README の「計算の検証」、スクリーンショットと og 画像、計算・規格の表・期待値を変えたときの規格の照合をまとめて確かめる）。
 
 ## 検算の原則
 - 期待値は規格の表・公表資料・独立した実装（別の言語・ライブラリで計算した値）の値にする。Claude 自身が計算した値を期待値にしない。
@@ -24,4 +25,4 @@ node tests/test.js
 ## 公開ファイルを更新したとき
 - 公開しているファイル（ページ・JS・アイコン・文言）を変えたら `sw.js` の `VERSION` を上げる。上げないと PWA で古い版が残る。
 - 公開に新しいファイルを加えたら `sw.js` の `ASSETS` にも足す。
-- 見た目を変えたら `docs/screenshots/` と `og.png` を撮り直す（手順は docs/development.md の「ツールの使い方」）。
+- 見た目を変えたら `docs/screenshots/` を `tools/screenshots.py` で、ツール名・説明・札を変えたら og 画像を `tools/make_og.py` で作り直す（手順は docs/development.md の「ツールの使い方」と、qc-workbench-new-tool の `references/images.md`）。
