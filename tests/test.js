@@ -14,8 +14,8 @@ const unit = v => { const l = len(v); return [v[0] / l, v[1] / l]; };
 const clone = o => JSON.parse(JSON.stringify(o));
 
 const INDEP = {
-  arm: { beta: 2.862, Flock: 716.274, FhMax: 47.6267, armOpen: 96.741, eMax: [[20, 0.22822], [100, 0.643224]] },
-  base: { beta: 2.097, Flock: 211.908, FhMax: 23.4804, armOpen: 85.030, eMax: [[100, 0.779909]] }
+  arm: { beta: 2.182, Flock: 433.932644, FhMax: 47.399630, armOpen: 74.509980, eMax: [[20, 0.221162], [100, 0.670779], [1000, 3.427707]] },
+  base: { beta: 2.489, Flock: 259.613465, FhMax: 19.867933, armOpen: 64.976776, eMax: [[20, 0.301329], [100, 0.881744], [1000, 4.107224]] }
 };
 
 function solve2(a, b, c, d, e, f) { const D = a * d - b * c; return [(e * d - b * f) / D, (a * f - e * c) / D]; }
@@ -91,7 +91,7 @@ for (const key of ['arm', 'base']) {
   const r0 = G.analyze({ ...clone(ex), e: 0 });
   check(`${key} 調整量 0 で締圧力 0`, r0.Fpeak + r0.Flock, 0);
 
-  truthy(`${key} 例のアームはハンドルより大きく開く（市販品の比率）`, r.armOpen >= ex.op * 1.4);
+  truthy(`${key} 例のアームの開きはハンドル操作角度の 0.6〜1.2 倍（ミスミで売っているスーパーツールの比率）`, r.armOpen >= ex.op * 0.6 && r.armOpen <= ex.op * 1.2);
   truthy(`${key} 例の死点越え角は 1〜3°`, r.beta >= 1 && r.beta <= 3);
 
   check(`${key} 開き角の照合 計算値`, r.openCheck.calc, r.armOpen);

@@ -200,8 +200,8 @@
   }
 
   const EXAMPLES = {
-    arm: { type: 'arm', P: { A: [0, 30], B: [5, 82.4], C: [-5.1, 59.6], D: [-28.6, 15.5], S: [70, 30], H: [4.1, 195.1] }, k: 3000, e: 0.4, op: 60, rated: { F: 3000, r: 40 }, openCat: 95, hand: 100 },
-    base: { type: 'base', P: { A: [0, 30], B: [-0.1, 48.6], C: [-17.7, 34.9], D: [-37.9, 16.4], S: [70, 30], H: [-172, 37.2] }, k: 2000, e: 0.3, op: 55, rated: { F: 1500, r: 40 }, openCat: 85, hand: 100 }
+    arm: { type: 'arm', P: { A: [0, 30], B: [1.6, 76.9], C: [-26.6, 41.1], D: [-41.6, 17.3], S: [70, 30], H: [-5.3, 216.8] }, k: 3000, e: 0.4, op: 80, rated: { F: 3000, r: 40 }, openCat: 75, hand: 100 },
+    base: { type: 'base', P: { A: [0, 30], B: [-3.3, 41.4], C: [-23.4, 37.1], D: [-39.5, 32.3], S: [70, 30], H: [-160.1, 37.8] }, k: 2000, e: 0.3, op: 65, rated: { F: 1500, r: 40 }, openCat: 65, hand: 100 }
   };
 
   return { RAD, OPEN_TOL, analyze, sampleAt, circles, EXAMPLES };
