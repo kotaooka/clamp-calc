@@ -13,6 +13,11 @@ const cross = (u, v) => u[0] * v[1] - u[1] * v[0];
 const unit = v => { const l = len(v); return [v[0] / l, v[1] / l]; };
 const clone = o => JSON.parse(JSON.stringify(o));
 
+const INDEP = {
+  arm: { beta: 2.862, Flock: 716.274, FhMax: 47.6267, armOpen: 96.741, eMax: [[20, 0.22822], [100, 0.643224]] },
+  base: { beta: 2.097, Flock: 211.908, FhMax: 23.4804, armOpen: 85.030, eMax: [[100, 0.779909]] }
+};
+
 function solve2(a, b, c, d, e, f) { const D = a * d - b * c; return [(e * d - b * f) / D, (a * f - e * c) / D]; }
 
 function staticFh(type, q, F, nv) {
@@ -92,8 +97,9 @@ for (const key of ['arm', 'base']) {
   check(`${key} 開き角の照合 計算値`, r.openCheck.calc, r.armOpen);
   check(`${key} 開き角の照合 差`, r.openCheck.diff, r.armOpen - ex.openCat);
   check(`${key} 開き角の照合 判定`, r.openCheck.ok, Math.abs(r.armOpen - ex.openCat) <= 5);
-  const rw = G.analyze({ ...clone(ex), openCat: r.armOpen + 6 });
-  check(`${key} 開き角が 6° 違えば要確認`, rw.openCheck.ok, false);
+  const rw = G.analyze({ ...clone(ex), openCat: r.armOpen + 11 });
+  check(`${key} 開き角が 11° 違えば要確認`, rw.openCheck.ok, false);
+  check(`${key} 開き角が 9° 違うだけなら合う`, G.analyze({ ...clone(ex), openCat: r.armOpen - 9 }).openCheck.ok, true);
   check(`${key} 開き角を入れなければ照合しない`, G.analyze({ ...clone(ex), openCat: null }).openCheck, null);
 
   const hd = r.hand;
@@ -109,6 +115,21 @@ for (const key of ['arm', 'base']) {
   const hHalf = G.analyze({ ...clone(ex), hand: r.FhMax / 2 }).hand;
   check(`${key} 最大操作力の半分の力では越えられない`, hHalf.ok, false);
   check(`${key} 手の力を入れなければ判定しない`, G.analyze({ ...clone(ex), hand: null }).hand, null);
+  check(`${key} 手の力が十分大きければ上限なし`, G.analyze({ ...clone(ex), hand: 1e9 }).hand.eMax, null);
+
+  const ref = INDEP[key];
+  check(`${key} 独立実装 死点越え角`, r.beta, ref.beta, 0.01 / ref.beta);
+  check(`${key} 独立実装 ロック時の締圧力`, r.Flock, ref.Flock, 1e-4);
+  check(`${key} 独立実装 最大ハンドル操作力`, r.FhMax, ref.FhMax, 1e-4);
+  check(`${key} 独立実装 押えアームの開き角`, r.armOpen, ref.armOpen, 0.05 / ref.armOpen);
+  for (const [F, e] of ref.eMax) check(`${key} 独立実装 手の力 ${F} N の調整量の上限`, G.analyze({ ...clone(ex), hand: F }).hand.eMax, e, 1e-4);
+}
+
+{
+  const ex = clone(G.EXAMPLES.arm);
+  ex.P.S = [ex.P.A[0] + 80.5, ex.P.S[1]];
+  ex.rated = { F: 4450, r: 49.5 };
+  check('DESTACO の換算例（49.5 mm で 4450 N → 80.5 mm で 2736 N）', G.analyze(ex).allow.F, 2736, 0.5 / 2736);
 }
 
 {

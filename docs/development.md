@@ -36,8 +36,18 @@ node tests/test.js    # 不一致があれば終了コード 1
 - **ハンドル角**：ハンドル（剛体）の絶対角を連続にし、死点で 0、閉じる向きを正にしたもの（`phi`、度）
 - **締圧力**：当たり面の高さ `yc = 死点の S.y + e`、`δ = max(0, yc − S.y)`、`F = k·δ`
 - **操作力**：隣り合う 2 点の差分で `Fh = k·δ·dδ / (n·dH)`。n はハンドル軸（握りと回転中心を結ぶ線）に直角な単位ベクトルで、握りが閉じる向きに動く側に向ける
+- **保持力の換算**：許容値 = 保持力 × カタログのスピンドル位置 ÷ ロック位置での |S.x − A.x|。支点まわりのモーメントが一定とみなす（DESTACO の「How to calculate exerting force, clamping force & holding capacity」の M = X1·HC1、HC = M / Xc）
+- **手の力で越えられる調整量の上限**（`handLimit`）：リンクの姿勢は調整量によらないので、`forces` で力だけを計算し直し、最大操作力 = 手の力になる e を二分法で求める。探す範囲は 0 から「全開で当たらない範囲（全開の S.y − 死点の S.y）」まで。その範囲の端でも手の力以下なら `eMax = null`。最大操作力は e に対して増えるだけ（単調）なので二分法で求まる
+- **開き角の照合**：|計算した開き角 − カタログ値| ≦ `OPEN_TOL`（10°）なら合うとする。DESTACO 207 のカタログは開き角度に「+10°」の幅を付けているため。ハンドルが操作角度まで開けないとき（`end !== 'op'`）は照合しない
+- **例の寸法**：架空の値。ハンドル操作角度に対するアームの開き角の比率と死点越え角（1〜3°）を市販品に近づけるため、点を乱数で動かして探した
 - **入力の保存**：localStorage のキー `clamp-calc-inputs`。読み書きはすべて try/catch で囲み、保存できない環境でも動きます
 - **テーマ**：QC Workbench の全ツールで共通のキー `qc-workbench-theme`
+
+## コードの根拠（規格・資料）
+
+- 保持力の定義と換算：[DESTACO「How to calculate exerting force, clamping force & holding capacity」](https://www.destaco.com/resources/how-to-buy-guides/how-to-calculate-exerting-force-clamping-force--holding-capacity)
+- 開き角の幅と例の比率：[DESTACO 207 シリーズ](https://www.destaco.com/clamping/manual/hold-down-clamps/hold-down-clamps-207.html)（ハンドル 57°・アーム 99°、どちらも +10°）
+- 単位：長さは mm、力は N、剛性は N/mm、角度は °（内部はラジアン）。換算係数は使わない
 
 ## ツールの使い方
 

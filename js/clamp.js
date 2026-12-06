@@ -4,7 +4,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const RAD = Math.PI / 180;
-  const OPEN_TOL = 5;
+  const OPEN_TOL = 10;
   const sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
   const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
   const len = v => Math.hypot(v[0], v[1]);
@@ -163,15 +163,15 @@
 
     let openCheck = null;
     const armOpen = Math.abs(wrap(open.th - lock.th)) / RAD;
-    if (o.openCat > 0) {
+    if (o.openCat > 0 && end === 'op') {
       const diff = armOpen - o.openCat;
       openCheck = { cat: o.openCat, calc: armOpen, diff, ok: Math.abs(diff) <= OPEN_TOL };
     }
     let hand = null;
     if (o.hand > 0) {
-      const eCap = Math.max(open.S[1] - yDC, o.e);
+      const eCap = Math.max(open.S[1] - yDC, 1e-9);
       const eMax = handLimit(seq, yDC, o.k, o.hand, eCap);
-      hand = { F: o.hand, ok: Fh[iMax] <= o.hand, eMax, Fmax: eMax == null ? null : o.k * eMax };
+      hand = { F: o.hand, ok: Fh[iMax] <= o.hand, eMax, eCap, Fmax: eMax == null ? null : o.k * eMax };
     }
 
     return {

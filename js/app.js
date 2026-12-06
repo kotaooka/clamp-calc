@@ -6,6 +6,7 @@
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const fmt = (v, d = 0) => !Number.isFinite(v) ? '―' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d });
   const fN = v => fmt(v, Math.abs(v) >= 100 ? 0 : 1);
+  const fE = v => fmt(v, v > 0 ? Math.min(6, Math.max(3, 2 - Math.floor(Math.log10(v)))) : 3);
   const fA = v => fmt(v, Math.abs(v) >= 10 ? 1 : 2);
   function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2200); }
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
@@ -209,7 +210,8 @@
     const i0 = Math.max(0, res.phi.findIndex(v => v >= xmin) - 1);
     const Fmax = Math.max(...res.F.slice(i0), 1);
     const hs = res.Fh.slice(i0), hMin = Math.min(...hs, 0);
-    const handLine = res.hand && res.hand.F <= 3 * Math.max(res.FhMax, 1e-9) ? res.hand.F : null;
+    const handLine = res.hand && res.hand.F <= 5 * Math.max(...hs, 1e-9) ? res.hand.F : null;
+    $('handLegend').hidden = handLine == null;
     const hMax = Math.max(...hs, handLine ?? 0, 0);
     const panels = [
       { y0: T, lo: 0, hi: Fmax * 1.12, arr: res.F, c: css('--s1'), name: '締圧力 [N]' },
@@ -317,8 +319,8 @@
     add('最大ハンドル操作力', fN(res.FhMax), 'N', `ハンドル角${fA(res.phiFhMax)}° のとき。握りにハンドルと直角に掛ける力`,
       res.hand ? `<span class="judge ${res.hand.ok ? 'ok' : 'ng'}">${res.hand.ok ? '○ 閉じられる' : '✕ 力が足りない'}</span>` : '');
     if (res.hand) {
-      if (res.hand.eMax == null) add('越えられる調整量の上限', '―', '', `手の力${fN(res.hand.F)} Nなら、全開で当たる手前まで越えられる`);
-      else add('越えられる調整量の上限', fmt(res.hand.eMax, 3), 'mm', `手の力${fN(res.hand.F)} Nのとき。最大締圧力は${fN(res.hand.Fmax)} N`);
+      if (res.hand.eMax == null) add('越えられる調整量の上限', '―', '', `手の力${fN(res.hand.F)} Nなら、全開で当たらない範囲（${fmt(res.hand.eCap, 1)} mmまで）のどの調整量でも越えられる`);
+      else add('越えられる調整量の上限', fE(res.hand.eMax), 'mm', `手の力${fN(res.hand.F)} Nのとき。最大締圧力は${fN(res.hand.Fmax)} N`);
     }
     add('死点でのリンク力', fN(Math.abs(res.FLink)), 'N', res.FLink >= 0 ? '圧縮' : '引張');
     add('死点での支点Aの反力', fN(res.RA), 'N', '押えアームの支点ピンに掛かる力');
@@ -339,7 +341,7 @@
     if (res.contactAtOpen) msgs.push(['warn', '! 全開でもスピンドルが当たり面に届いています。調整量か開き角を見直してください。']);
     if (res.end !== 'op') msgs.push(['warn', `! ハンドルは${fA(res.opReached)}° までしか開けません（${res.end === 'reverse' ? 'ハンドルの回る向きが逆になる' : 'リンクがそれ以上動かない'}ため）。そこまでで計算しています。`]);
     if (res.allow && !res.allow.ok) msgs.push(['err', `× 最大締圧力${fN(res.Fpeak)} Nが、保持力をこのスピンドル位置に換算した許容値${fN(res.allow.F)} Nを超えています。調整量を減らすか、スピンドルを支点に近づけてください。`]);
-    if (res.hand && !res.hand.ok) msgs.push(['err', `× 最大ハンドル操作力${fN(res.FhMax)} Nが手で掛ける力${fN(res.hand.F)} Nを超え、死点を越えて閉じられません。${res.hand.eMax != null ? `調整量を${fmt(res.hand.eMax, 3)} mm以下にしてください。` : ''}`]);
+    if (res.hand && !res.hand.ok) msgs.push(['err', `× 最大ハンドル操作力${fN(res.FhMax)} Nが手で掛ける力${fN(res.hand.F)} Nを超え、死点を越えて閉じられません。${res.hand.eMax != null ? `調整量を${fE(res.hand.eMax)} mm以下にしてください。` : ''}`]);
     if (res.openCheck && !res.openCheck.ok) msgs.push(['warn', `! 入れた寸法で計算した押えアームの開き角${fA(res.openCheck.calc)}° が、カタログの${fA(res.openCheck.cat)}° と${fA(Math.abs(res.openCheck.diff))}° 違います。点の位置かハンドル操作角度を見直してください。`]);
     if (!res.allow && (String(st.rf ?? '').trim() === '' || String(st.rr ?? '').trim() === '')) msgs.push(['info', 'カタログの保持力とそのスピンドル位置を入れると、許容値と比べて判定します。']);
     $('msgs').innerHTML = msgs.map(([k, t]) => `<div class="msg ${k}">${esc(t)}</div>`).join('');
