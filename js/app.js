@@ -22,7 +22,7 @@
   function fromExample(type) {
     const ex = EXAMPLES[type];
     const P = {}; NAMES.forEach(k => { P[k] = [String(ex.P[k][0]), String(ex.P[k][1])]; });
-    return { type, P, k: String(ex.k), e: String(ex.e), op: String(ex.op), rf: String(ex.rated.F), rr: String(ex.rated.r), turns: '', pitch: '', zoom: st ? st.zoom : 'near' };
+    return { type, P, k: String(ex.k), e: String(ex.e), op: String(ex.op), rf: String(ex.rated.F), rr: String(ex.rated.r), openCat: String(ex.openCat), hand: String(ex.hand), turns: '', pitch: '', zoom: st ? st.zoom : 'near' };
   }
   st = store.get(KEY);
   if (!st || !st.P || !NAMES.every(k => Array.isArray(st.P[k]))) st = fromExample('arm');
@@ -37,7 +37,7 @@
       el.addEventListener('input', () => { st.P[k][j] = el.value; atLock(); save(); render(); });
     }));
   }
-  const FIELDS = ['k', 'e', 'op', 'rf', 'rr', 'turns', 'pitch'];
+  const FIELDS = ['k', 'e', 'op', 'hand', 'rf', 'rr', 'openCat', 'turns', 'pitch'];
   function fillFields() { FIELDS.forEach(f => { $(f).value = st[f] ?? ''; }); }
   FIELDS.forEach(f => $(f).addEventListener('input', () => { st[f] = $(f).value; if (f !== 'turns' && f !== 'pitch') { save(); render(); } else save(); }));
   function setType(t) {
@@ -63,12 +63,14 @@
     const bad = new Set();
     const P = {};
     NAMES.forEach(k => { P[k] = [0, 1].map(j => { const v = num(st.P[k][j]); if (!Number.isFinite(v)) bad.add(`p-${k}-${j}`); return v; }); });
-    const k = num(st.k), e = num(st.e), op = num(st.op), rf = num(st.rf), rr = num(st.rr);
+    const k = num(st.k), e = num(st.e), op = num(st.op), rf = num(st.rf), rr = num(st.rr), oc = num(st.openCat), hd = num(st.hand);
+    const given = f => String(st[f] ?? '').trim() !== '';
+    if (given('openCat') && !(oc > 0 && oc <= 180)) bad.add('openCat'); if (given('hand') && !(hd > 0)) bad.add('hand');
     if (!(k > 0)) bad.add('k'); if (!(e >= 0)) bad.add('e'); if (!(op > 0 && op <= 180)) bad.add('op');
-    if (String(st.rf).trim() !== '' && !(rf > 0)) bad.add('rf'); if (String(st.rr).trim() !== '' && !(rr > 0)) bad.add('rr');
+    if (given('rf') && !(rf > 0)) bad.add('rf'); if (given('rr') && !(rr > 0)) bad.add('rr');
     document.querySelectorAll('input.bad').forEach(el => el.classList.remove('bad'));
     bad.forEach(id => { const el = $(id); if (el) el.classList.add('bad'); });
-    return { type: st.type, P, k, e, op, rated: rf > 0 && rr > 0 ? { F: rf, r: rr } : null };
+    return { type: st.type, P, k, e, op, rated: rf > 0 && rr > 0 ? { F: rf, r: rr } : null, openCat: oc > 0 && oc <= 180 ? oc : null, hand: hd > 0 ? hd : null };
   }
 
   let cur = null, res = null, inp = null;
@@ -206,10 +208,12 @@
     const X = v => L + (v - xmin) / (xmax - xmin) * (W - L - R);
     const i0 = Math.max(0, res.phi.findIndex(v => v >= xmin) - 1);
     const Fmax = Math.max(...res.F.slice(i0), 1);
-    const hs = res.Fh.slice(i0), hMax = Math.max(...hs, 0), hMin = Math.min(...hs, 0);
+    const hs = res.Fh.slice(i0), hMin = Math.min(...hs, 0);
+    const handLine = res.hand && res.hand.F <= 3 * Math.max(res.FhMax, 1e-9) ? res.hand.F : null;
+    const hMax = Math.max(...hs, handLine ?? 0, 0);
     const panels = [
       { y0: T, lo: 0, hi: Fmax * 1.12, arr: res.F, c: css('--s1'), name: '締圧力 [N]' },
-      { y0: T + ph + gap, lo: hMin < 0 ? hMin * 1.15 : 0, hi: Math.max(hMax * 1.15, 1e-6), arr: res.Fh, c: css('--s2'), name: '操作力 [N]' }
+      { y0: T + ph + gap, lo: hMin < 0 ? hMin * 1.15 : 0, hi: Math.max(hMax * (handLine != null && handLine >= Math.max(...hs) ? 1.4 : 1.15), 1e-6), arr: res.Fh, c: css('--s2'), name: '操作力 [N]' }
     ];
     const ink2 = css('--ink2'), mut = css('--muted'), gr = css('--grid'), ln = css('--line'), num = esc(css('--f-num'));
     let s = svgOpen(W, H, '締圧力とハンドル操作力のグラフ');
@@ -226,6 +230,10 @@
       for (let i = i0; i < n; i += stp) d += `${d ? 'L' : 'M'}${X(res.phi[i]).toFixed(1)} ${Y(p.arr[i]).toFixed(1)}`;
       d += `L${X(res.phi[n - 1]).toFixed(1)} ${Y(p.arr[n - 1]).toFixed(1)}`;
       s += `<path d="${d}" fill="none" stroke="${p.c}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    }
+    if (handLine != null) {
+      const y = panels[1].Y(handLine), c2 = panels[1].c;
+      s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${c2}" stroke-width="1.4" stroke-dasharray="6 4"/><text x="${W - R - 6}" y="${y - 5}" font-size="11" fill="${ink2}" text-anchor="end">手の力 ${esc(fN(handLine))} N</text>`;
     }
     const yb = T + 2 * ph + gap;
     xt.t.forEach(v => { s += `<text x="${X(v)}" y="${yb + 15}" font-size="11" fill="${ink2}" text-anchor="middle" font-family="${num}">${esc(fmt(v, xt.step < 1 ? 1 : 0))}</text>`; });
@@ -306,23 +314,34 @@
     add('ロック時の締圧力', fN(res.Flock), 'N', `死点越えでスピンドルが${fmt(res.dropLock, 3)} mm戻った分を引いた値`);
     add('死点越え角', fA(res.beta), '°', 'ロック位置が死点を越えている角度（ハンドル）');
     add('当たり始め', res.phiContact == null ? '―' : fA(res.phiContact), '°', '死点を0° としたハンドル角');
-    add('最大ハンドル操作力', fN(res.FhMax), 'N', `ハンドル角${fA(res.phiFhMax)}° のとき。握りにハンドルと直角に掛ける力`);
+    add('最大ハンドル操作力', fN(res.FhMax), 'N', `ハンドル角${fA(res.phiFhMax)}° のとき。握りにハンドルと直角に掛ける力`,
+      res.hand ? `<span class="judge ${res.hand.ok ? 'ok' : 'ng'}">${res.hand.ok ? '○ 閉じられる' : '✕ 力が足りない'}</span>` : '');
+    if (res.hand) {
+      if (res.hand.eMax == null) add('越えられる調整量の上限', '―', '', `手の力${fN(res.hand.F)} Nなら、全開で当たる手前まで越えられる`);
+      else add('越えられる調整量の上限', fmt(res.hand.eMax, 3), 'mm', `手の力${fN(res.hand.F)} Nのとき。最大締圧力は${fN(res.hand.Fmax)} N`);
+    }
     add('死点でのリンク力', fN(Math.abs(res.FLink)), 'N', res.FLink >= 0 ? '圧縮' : '引張');
     add('死点での支点Aの反力', fN(res.RA), 'N', '押えアームの支点ピンに掛かる力');
-    if (res.allow) add('許容締圧力（カタログ換算）', fN(res.allow.F), 'N', `スピンドル位置${fmt(res.allow.r, 1)} mmでの換算値`);
-    add('押えアームの開き角', fA(res.armOpen), '°', `全開でスピンドルが${fmt(res.liftOpen, 1)} mm上がる`);
+    if (res.allow) add('許容値（保持力の換算）', fN(res.allow.F), 'N', `スピンドル位置${fmt(res.allow.r, 1)} mmでの換算値`);
+    add('押えアームの開き角', fA(res.armOpen), '°', res.openCheck ? `カタログ${fA(res.openCheck.cat)}° との差 ${res.openCheck.diff >= 0 ? '+' : ''}${fA(res.openCheck.diff)}°。全開でスピンドルが${fmt(res.liftOpen, 1)} mm上がる` : `全開でスピンドルが${fmt(res.liftOpen, 1)} mm上がる`,
+      res.openCheck ? `<span class="judge ${res.openCheck.ok ? 'ok' : 'ng'}">${res.openCheck.ok ? '○ カタログと合う' : '! 差が大きい'}</span>` : '');
     h += '</table>';
     $('res').innerHTML = h;
     copyRows.unshift(['ハンドルの付き方', st.type === 'arm' ? '押えアームに付く' : '台座に付く', ''],
       ...NAMES.map(k => [`点${k}（X, Y）`, `${inp.P[k][0]}, ${inp.P[k][1]}`, 'mm']),
-      ['等価剛性k', String(inp.k), 'N/mm'], ['調整量e', String(inp.e), 'mm'], ['ハンドル操作角度', String(inp.op), '°']);
+      ['等価剛性k', String(inp.k), 'N/mm'], ['調整量e', String(inp.e), 'mm'], ['ハンドル操作角度', String(inp.op), '°'],
+      ...(inp.hand ? [['手で掛ける力', String(inp.hand), 'N']] : []),
+      ...(inp.rated ? [['保持力（カタログ）', String(inp.rated.F), 'N'], ['保持力のスピンドル位置', String(inp.rated.r), 'mm']] : []),
+      ...(inp.openCat ? [['アーム開き角度（カタログ）', String(inp.openCat), '°']] : []));
 
     if (res.beta < 0.05) msgs.push(['warn', '! ロック位置が死点とほぼ同じです。ストッパで死点を少し越えた位置に止まるようにしないと、ワークからの反力でハンドルが開くおそれがあります。']);
     if (res.Flock <= 0) msgs.push(['err', '× ロック位置ではスピンドルが当たり面から離れ、締圧力が0です。調整量を増やすか、死点越え角を小さくしてください。']);
     if (res.contactAtOpen) msgs.push(['warn', '! 全開でもスピンドルが当たり面に届いています。調整量か開き角を見直してください。']);
     if (res.end !== 'op') msgs.push(['warn', `! ハンドルは${fA(res.opReached)}° までしか開けません（${res.end === 'reverse' ? 'ハンドルの回る向きが逆になる' : 'リンクがそれ以上動かない'}ため）。そこまでで計算しています。`]);
-    if (res.allow && !res.allow.ok) msgs.push(['err', `× 最大締圧力${fN(res.Fpeak)} Nが、このスピンドル位置でのカタログ換算の許容値${fN(res.allow.F)} Nを超えています。調整量を減らすか、スピンドルを支点に近づけてください。`]);
-    if (!res.allow && (String(st.rf).trim() === '' || String(st.rr).trim() === '')) msgs.push(['info', 'カタログの締圧力とそのスピンドル位置を入れると、許容値と比べて判定します。']);
+    if (res.allow && !res.allow.ok) msgs.push(['err', `× 最大締圧力${fN(res.Fpeak)} Nが、保持力をこのスピンドル位置に換算した許容値${fN(res.allow.F)} Nを超えています。調整量を減らすか、スピンドルを支点に近づけてください。`]);
+    if (res.hand && !res.hand.ok) msgs.push(['err', `× 最大ハンドル操作力${fN(res.FhMax)} Nが手で掛ける力${fN(res.hand.F)} Nを超え、死点を越えて閉じられません。${res.hand.eMax != null ? `調整量を${fmt(res.hand.eMax, 3)} mm以下にしてください。` : ''}`]);
+    if (res.openCheck && !res.openCheck.ok) msgs.push(['warn', `! 入れた寸法で計算した押えアームの開き角${fA(res.openCheck.calc)}° が、カタログの${fA(res.openCheck.cat)}° と${fA(Math.abs(res.openCheck.diff))}° 違います。点の位置かハンドル操作角度を見直してください。`]);
+    if (!res.allow && (String(st.rf ?? '').trim() === '' || String(st.rr ?? '').trim() === '')) msgs.push(['info', 'カタログの保持力とそのスピンドル位置を入れると、許容値と比べて判定します。']);
     $('msgs').innerHTML = msgs.map(([k, t]) => `<div class="msg ${k}">${esc(t)}</div>`).join('');
   }
 

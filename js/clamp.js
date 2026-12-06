@@ -4,6 +4,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const RAD = Math.PI / 180;
+  const OPEN_TOL = 5;
   const sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
   const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
   const len = v => Math.hypot(v[0], v[1]);
@@ -56,6 +57,32 @@
         return { psi, A: P.A, B, C, D: P.D, S, H, pivot, th: dth, hAng };
       }
     };
+  }
+
+  function forces(seq, yDC, k, e) {
+    const n = seq.length, yc = yDC + e, F = [], Fh = [], delta = [];
+    for (const q of seq) { const dl = Math.max(0, yc - q.S[1]); delta.push(dl); F.push(k * dl); }
+    for (let i = 0; i < n; i++) {
+      const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1);
+      const dH = sub(seq[i1].H, seq[i0].H);
+      const ax = sub(seq[i].H, seq[i].pivot), al = len(ax);
+      let nv = al > 1e-9 ? [-ax[1] / al, ax[0] / al] : [0, 0];
+      let proj = nv[0] * dH[0] + nv[1] * dH[1];
+      if (proj < 0) { nv = [-nv[0], -nv[1]]; proj = -proj; }
+      const dDelta = delta[i1] - delta[i0];
+      Fh.push(proj > 1e-12 && F[i] > 0 ? k * delta[i] * dDelta / proj : 0);
+    }
+    return { F, Fh, delta };
+  }
+
+  function maxOf(a) { let m = a[0]; for (let i = 1; i < a.length; i++) if (a[i] > m) m = a[i]; return m; }
+
+  function handLimit(seq, yDC, k, hand, eCap) {
+    const fh = e => maxOf(forces(seq, yDC, k, e).Fh);
+    if (fh(eCap) <= hand) return null;
+    let lo = 0, hi = eCap;
+    for (let i = 0; i < 60 && hi - lo > 1e-9 * eCap; i++) { const m = (lo + hi) / 2; if (fh(m) <= hand) lo = m; else hi = m; }
+    return (lo + hi) / 2;
   }
 
   function analyze(o) {
@@ -112,26 +139,9 @@
     const hDC = seq[iD].hUn;
     const sgn = Math.sign(seq[n - 1].hUn - seq[0].hUn) || 1;
     const yDC = seq[iD].S[1];
-    const yc = yDC + o.e;
 
-    const phi = [], F = [], Fh = [], delta = [];
-    for (const q of seq) {
-      const dl = Math.max(0, yc - q.S[1]);
-      phi.push(sgn * (q.hUn - hDC) / RAD);
-      delta.push(dl);
-      F.push(o.k * dl);
-    }
-    for (let i = 0; i < n; i++) {
-      const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1);
-      const dH = sub(seq[i1].H, seq[i0].H);
-      const ax = sub(seq[i].H, seq[i].pivot), al = len(ax);
-      let nv = al > 1e-9 ? [-ax[1] / al, ax[0] / al] : [0, 0];
-      let proj = nv[0] * dH[0] + nv[1] * dH[1];
-      if (proj < 0) { nv = [-nv[0], -nv[1]]; proj = -proj; }
-      const dDelta = delta[i1] - delta[i0];
-      Fh.push(proj > 1e-12 && F[i] > 0 ? o.k * delta[i] * dDelta / proj : 0);
-    }
-
+    const phi = seq.map(q => sgn * (q.hUn - hDC) / RAD);
+    const { F, Fh, delta } = forces(seq, yDC, o.k, o.e);
     const lock = seq[n - 1], dc = seq[iD], open = seq[0];
     let iC = F.findIndex(v => v > 0);
     const contactAtOpen = iC === 0;
@@ -151,6 +161,19 @@
       allow = { F: o.rated.F * o.rated.r / rLock, r: rLock, ok: Fdc <= o.rated.F * o.rated.r / rLock + 1e-9 };
     }
 
+    let openCheck = null;
+    const armOpen = Math.abs(wrap(open.th - lock.th)) / RAD;
+    if (o.openCat > 0) {
+      const diff = armOpen - o.openCat;
+      openCheck = { cat: o.openCat, calc: armOpen, diff, ok: Math.abs(diff) <= OPEN_TOL };
+    }
+    let hand = null;
+    if (o.hand > 0) {
+      const eCap = Math.max(open.S[1] - yDC, o.e);
+      const eMax = handLimit(seq, yDC, o.k, o.hand, eCap);
+      hand = { F: o.hand, ok: Fh[iMax] <= o.hand, eMax, Fmax: eMax == null ? null : o.k * eMax };
+    }
+
     return {
       type, poses: seq, phi, F, Fh, delta, iDC: iD, iContact: iC, iMaxFh: iMax, end, contactAtOpen,
       beta: phi[n - 1],
@@ -161,7 +184,7 @@
       dropLock: lock.S[1] - yDC,
       FhMax: Fh[iMax], phiFhMax: phi[iMax],
       phiContact: iC >= 0 ? phi[iC] : null,
-      armOpen: Math.abs(wrap(open.th - lock.th)) / RAD,
+      armOpen, openCheck, hand,
       liftOpen: open.S[1] - lock.S[1],
       FLink: FL, RA, rLock, allow
     };
@@ -177,9 +200,9 @@
   }
 
   const EXAMPLES = {
-    arm: { type: 'arm', P: { A: [0, 30], B: [-10, 70], C: [-26.8, 44.5], D: [-45, 20], S: [70, 30], H: [-15, 200] }, k: 3000, e: 0.4, op: 60, rated: { F: 3000, r: 40 } },
-    base: { type: 'base', P: { A: [0, 30], B: [-14, 52], C: [-24.5, 37.2], D: [-34, 22], S: [70, 30], H: [-170, 40] }, k: 2000, e: 0.3, op: 80, rated: { F: 1500, r: 40 } }
+    arm: { type: 'arm', P: { A: [0, 30], B: [5, 82.4], C: [-5.1, 59.6], D: [-28.6, 15.5], S: [70, 30], H: [4.1, 195.1] }, k: 3000, e: 0.4, op: 60, rated: { F: 3000, r: 40 }, openCat: 95, hand: 100 },
+    base: { type: 'base', P: { A: [0, 30], B: [-0.1, 48.6], C: [-17.7, 34.9], D: [-37.9, 16.4], S: [70, 30], H: [-172, 37.2] }, k: 2000, e: 0.3, op: 55, rated: { F: 1500, r: 40 }, openCat: 85, hand: 100 }
   };
 
-  return { RAD, analyze, sampleAt, circles, EXAMPLES };
+  return { RAD, OPEN_TOL, analyze, sampleAt, circles, EXAMPLES };
 });

@@ -85,6 +85,30 @@ for (const key of ['arm', 'base']) {
 
   const r0 = G.analyze({ ...clone(ex), e: 0 });
   check(`${key} 調整量 0 で締圧力 0`, r0.Fpeak + r0.Flock, 0);
+
+  truthy(`${key} 例のアームはハンドルより大きく開く（市販品の比率）`, r.armOpen >= ex.op * 1.4);
+  truthy(`${key} 例の死点越え角は 1〜3°`, r.beta >= 1 && r.beta <= 3);
+
+  check(`${key} 開き角の照合 計算値`, r.openCheck.calc, r.armOpen);
+  check(`${key} 開き角の照合 差`, r.openCheck.diff, r.armOpen - ex.openCat);
+  check(`${key} 開き角の照合 判定`, r.openCheck.ok, Math.abs(r.armOpen - ex.openCat) <= 5);
+  const rw = G.analyze({ ...clone(ex), openCat: r.armOpen + 6 });
+  check(`${key} 開き角が 6° 違えば要確認`, rw.openCheck.ok, false);
+  check(`${key} 開き角を入れなければ照合しない`, G.analyze({ ...clone(ex), openCat: null }).openCheck, null);
+
+  const hd = r.hand;
+  truthy(`${key} 手の力の判定がある`, hd && hd.F === ex.hand);
+  check(`${key} 手の力の判定 = 最大操作力 ≦ 手の力`, hd.ok, r.FhMax <= ex.hand);
+  truthy(`${key} 調整量の上限が出る`, hd.eMax > 0);
+  const fAt = e => G.analyze({ ...clone(ex), e }).FhMax;
+  check(`${key} 上限の調整量で操作力 = 手の力`, fAt(hd.eMax), ex.hand, 1e-3);
+  truthy(`${key} 上限より 2% 多くねじ込むと越えられない`, fAt(hd.eMax * 1.02) > ex.hand);
+  truthy(`${key} 上限より 2% 少なければ越えられる`, fAt(hd.eMax * 0.98) < ex.hand);
+  check(`${key} 上限のときの最大締圧力 = k·e`, hd.Fmax, ex.k * hd.eMax);
+  check(`${key} 判定と上限が食い違わない`, hd.ok, ex.e <= hd.eMax + 1e-9);
+  const hHalf = G.analyze({ ...clone(ex), hand: r.FhMax / 2 }).hand;
+  check(`${key} 最大操作力の半分の力では越えられない`, hHalf.ok, false);
+  check(`${key} 手の力を入れなければ判定しない`, G.analyze({ ...clone(ex), hand: null }).hand, null);
 }
 
 {

@@ -158,7 +158,7 @@ footer a { color: inherit; }
 </header>
 
 <main class="wrap">
-  <p class="lead">下方押え型トグルクランプのリンクの寸法から、ハンドルを閉じていくときの締圧力とハンドル操作力を求めます。死点を越えてロックした位置の締圧力と、スピンドルの位置に合わせたカタログ値の換算も出します。</p>
+  <p class="lead">下方押え型トグルクランプのリンクの寸法から、ハンドルを閉じていくときの締圧力とハンドル操作力を求めます。死点を越えてロックした位置の締圧力、手で掛ける力で閉じられるか、カタログの保持力・アーム開き角度との照合も出します。</p>
   <section class="panel">
     <div class="col">
       <div class="box">
@@ -187,17 +187,23 @@ footer a { color: inherit; }
         <div class="sub">
           <div class="fields">
             <div class="field"><label for="op">ハンドル操作角度 [°]</label><input type="text" id="op" inputmode="decimal"></div>
+            <div class="field"><label for="hand">手で掛ける力 [N]（任意）</label><input type="text" id="hand" inputmode="decimal" placeholder="例 100"></div>
           </div>
-          <p class="hint">ロック位置から全開までにハンドルが回る角度です。カタログの「ハンドル操作角度」を入れてください。</p>
+          <p class="hint">ハンドル操作角度は、ロック位置から全開までにハンドルが回る角度です。カタログの「ハンドル操作角度」を入れてください。手で掛ける力を入れると、その力で死点を越えて閉じられるかと、越えられる調整量の上限を出します。</p>
         </div>
       </div>
       <div class="box">
         <h2>カタログ値（任意）</h2>
         <div class="fields">
-          <div class="field"><label for="rf">締圧力 [N]</label><input type="text" id="rf" inputmode="decimal"></div>
+          <div class="field"><label for="rf">保持力（最大支持力）[N]</label><input type="text" id="rf" inputmode="decimal"></div>
           <div class="field"><label for="rr">そのスピンドル位置 [mm]</label><input type="text" id="rr" inputmode="decimal"></div>
         </div>
-        <p class="hint">カタログの締圧力は、スピンドルを支点に最も近い穴に付けたときの値です。スピンドル位置は支点Aからの水平距離で入れてください。入れたスピンドル位置での許容値は、支点からの距離に反比例するとみなして換算します。</p>
+        <p class="hint">保持力は、閉じた状態で押えアームに掛けても部品が変形しない最大の力です。メーカーによって「保持力」「最大支持力」「締付能力」などと呼びます。ハンドルに掛けた力から出る「締付力」は別の値で、保持力よりずっと小さいので、ここには入れないでください。</p>
+        <p class="hint">カタログの保持力は、スピンドルを支点に最も近い位置に付けたときの値です。スピンドル位置は支点Aからの水平距離で入れてください。入れたスピンドル位置での許容値は、支点からの距離に反比例するとみなして換算します。</p>
+        <div class="fields">
+          <div class="field"><label for="openCat">アーム開き角度 [°]</label><input type="text" id="openCat" inputmode="decimal"></div>
+        </div>
+        <p class="hint">カタログの「アーム開き角度（バー開き角度）」を入れると、入れた寸法で計算した開き角と比べます。差が5°を超えたら知らせます。</p>
       </div>
     </div>
 
@@ -219,7 +225,7 @@ footer a { color: inherit; }
           <div class="seg" id="zoom" role="group" aria-label="グラフの範囲"><button type="button" data-v="near" aria-pressed="true">死点の付近</button><button type="button" data-v="all" aria-pressed="false">全開から</button></div>
         </div>
         <div class="figure" id="plot"></div>
-        <div class="legend"><span style="--c:var(--s1)">締圧力</span><span style="--c:var(--s2)">ハンドル操作力</span><span class="dash" style="--c:var(--muted)">当たり始め・死点・ロック</span></div>
+        <div class="legend"><span style="--c:var(--s1)">締圧力</span><span style="--c:var(--s2)">ハンドル操作力</span><span class="dash" style="--c:var(--s2)">手で掛ける力</span><span class="dash" style="--c:var(--muted)">当たり始め・死点・ロック</span></div>
         <p class="hint">横軸は死点を0° としたハンドル角で、閉じる向きが正です。操作力が負のところは、手を離してもハンドルが閉じる向きに回ります。グラフを横になぞると上の図も動きます。</p>
       </div>
       <div class="box">
@@ -232,7 +238,7 @@ footer a { color: inherit; }
 
   <div class="box">
     <h2>計算のしかた</h2>
-    <p class="hint">4節リンク（台座・押えアーム・カップラ・ロッカ）を剛体として動かし、スピンドル先端Sが当たり面より下に入る量δに等価剛性kを掛けて締圧力F = k·δとします。当たり面の高さは、死点でδ = eになる高さです。ハンドル操作力は仮想仕事の原理（F·dδ = 操作力 × 握りの移動量のうちハンドルに直角な成分）で求め、握りにハンドルと直角に掛ける力として表します。摩擦・自重・戻しばね、部材ごとのたわみの違いは入れていません。リンク力と支点の反力は、ハンドル操作力が0になる死点で出します。</p>
+    <p class="hint">4節リンク（台座・押えアーム・カップラ・ロッカ）を剛体として動かし、スピンドル先端Sが当たり面より下に入る量δに等価剛性kを掛けて締圧力F = k·δとします。当たり面の高さは、死点でδ = eになる高さです。ハンドル操作力は仮想仕事の原理（F·dδ = 操作力 × 握りの移動量のうちハンドルに直角な成分）で求め、握りにハンドルと直角に掛ける力として表します。摩擦・自重・戻しばね、部材ごとのたわみの違いは入れていません。リンク力と支点の反力は、ハンドル操作力が0になる死点で出します。手で掛ける力で越えられる調整量の上限は、最大ハンドル操作力がその力と等しくなる調整量を二分法で求めます。保持力の許容値は、保持力 × カタログのスピンドル位置 ÷ 入れたスピンドル位置です。</p>
   </div>
   <footer>
     <a href="https://github.com/kotaooka/clamp-calc">GitHub</a> ・ MIT License<span class="support"> ・ <a href="https://buymeacoffee.com/kotaooka" target="_blank" rel="noopener"><span aria-hidden="true">☕</span> 開発を応援する（Buy Me a Coffee）</a></span>
