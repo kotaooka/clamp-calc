@@ -43,33 +43,38 @@ def route_fonts(page):
 # ---- ここまで共通 ----
 
 
-def open_page(b, **ctx):
+def open_page(b, path='index.html', **ctx):
     pg = b.new_context(service_workers='block', **ctx).new_page()
     route_fonts(pg)
-    pg.goto(URL); pg.wait_for_load_state('networkidle')
-    ok = pg.evaluate("""async () => { await document.fonts.ready;
-        return [document.fonts.check("15px 'BIZ UDPGothic'", "締圧力"), document.fonts.check("15px 'IBM Plex Mono'", "1,036")]; }""")
+    pg.goto(URL.replace('index.html', path)); pg.wait_for_load_state('networkidle')
+    ok = pg.evaluate("""async (s) => { await document.fonts.ready;
+        return [document.fonts.check("15px 'BIZ UDPGothic'", s), document.fonts.check("15px 'IBM Plex Mono'", "1,036")]; }""", 'Toggle' if path.startswith('en/') else '締圧力')
     assert all(ok), f'フォント未読込: {ok}'
     pg.evaluate("localStorage.removeItem('clamp-calc-inputs')"); pg.reload(); pg.wait_for_load_state('networkidle')
     pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
     return pg
 
 
-with sync_playwright() as p:
-    b = p.chromium.launch()
-    pg = open_page(b, viewport={'width': 1100, 'height': 1000}, color_scheme='light')
-    pg.screenshot(path=str(OUT / 'main.png'), full_page=False)
+def shoot(b, path='index.html', pre=''):
+    pg = open_page(b, path, viewport={'width': 1100, 'height': 1000}, color_scheme='light')
+    pg.screenshot(path=str(OUT / f'{pre}main.png'), full_page=False)
     pg.evaluate("""() => { const a = document.getElementById('ang'); a.value = -2.5; a.dispatchEvent(new Event('input')); }""")
     pg.wait_for_timeout(200)
     pg.evaluate("window.scrollTo(0, document.getElementById('plot').getBoundingClientRect().top + scrollY - 200)")
     pg.wait_for_timeout(200)
-    pg.screenshot(path=str(OUT / 'plot.png'), full_page=False)
+    pg.screenshot(path=str(OUT / f'{pre}plot.png'), full_page=False)
     pg.click('#type button[data-v="base"]'); pg.wait_for_timeout(300)
     pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(200)
-    pg.screenshot(path=str(OUT / 'base.png'), full_page=False)
-    m = open_page(b, viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme='dark')
+    pg.screenshot(path=str(OUT / f'{pre}base.png'), full_page=False)
+    m = open_page(b, path, viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme='dark')
     m.evaluate("window.scrollTo(0, document.getElementById('mech').getBoundingClientRect().top + scrollY - document.querySelector('header.top').offsetHeight - 12)")
     m.wait_for_timeout(300)
-    m.screenshot(path=str(OUT / 'mobile.png'))
+    m.screenshot(path=str(OUT / f'{pre}mobile.png'))
+
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    shoot(b)
+    shoot(b, 'en/index.html', 'en-')
     b.close()
 print('docs/screenshots/ に保存しました')

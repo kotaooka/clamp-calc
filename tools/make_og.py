@@ -7,6 +7,14 @@ NAME = ["トグルクランプ", "締圧力計算機"]
 SUBTITLE = ["リンク寸法から、ハンドル角ごとの", "締圧力と操作力を求める"]
 CHIPS = [["4節リンク", "仮想仕事", "死点越え"], ["締圧力 / 操作力", "カタログ値の換算"]]
 FIG_W = 400
+EN = "--en" in sys.argv
+if EN:
+    sys.argv.remove("--en")
+    OUT = "og-en.png"
+    NAME = ["Toggle Clamp", "Force", "Calculator"]
+    SUBTITLE = ["Clamping force and handle force", "at each handle angle"]
+    CHIPS = [["Four-bar linkage", "Virtual work"], ["Over-center", "Catalog conversion"]]
+LABELS = {"dc": "Dead center", "f": "Clamping force", "phi": "Handle angle"} if EN else {"dc": "死点", "f": "締圧力", "phi": "ハンドル角"}
 
 
 def figure(d, font):
@@ -23,9 +31,9 @@ def figure(d, font):
     r = 7
     d.ellipse([(xl - r) * K, (base - fl - r) * K, (xl + r) * K, (base - fl + r) * K], fill=(255, 255, 255))
     lf = font("Regular", 20)
-    d.text((xd * K, 22 * K), "死点", font=lf, fill=SOFT, anchor="mm")
-    d.text((14 * K, 30 * K), "締圧力", font=lf, fill=SOFT, anchor="lt")
-    d.text((FIG_W * K, (base + 16) * K), "ハンドル角", font=lf, fill=SOFT, anchor="rt")
+    d.text((xd * K, 22 * K), LABELS["dc"], font=lf, fill=SOFT, anchor="mm")
+    d.text((14 * K, 30 * K), LABELS["f"], font=lf, fill=SOFT, anchor="lt")
+    d.text((FIG_W * K, (base + 16) * K), LABELS["phi"], font=lf, fill=SOFT, anchor="rt")
 
 
 # ---- ここから下は QC Workbench の og 画像で共通（qc-workbench-new-tool の references/images.md） ----

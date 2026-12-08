@@ -6,12 +6,16 @@
 <title>トグルクランプ締圧力計算機｜リンク寸法・死点越え・操作力</title>
 <meta name="description" content="下方押え型トグルクランプのリンク寸法から、ハンドル角ごとの締圧力とハンドル操作力を求める。死点越えのロック、スピンドル位置によるカタログ値の換算にも対応">
 <link rel="canonical" href="https://kotaooka.github.io/clamp-calc/">
+<link rel="alternate" hreflang="ja" href="https://kotaooka.github.io/clamp-calc/">
+<link rel="alternate" hreflang="en" href="https://kotaooka.github.io/clamp-calc/en/">
+<link rel="alternate" hreflang="x-default" href="https://kotaooka.github.io/clamp-calc/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QC Workbench">
 <meta property="og:title" content="トグルクランプ締圧力計算機｜リンク寸法・死点越え・操作力">
 <meta property="og:description" content="下方押え型トグルクランプのリンク寸法から、ハンドル角ごとの締圧力とハンドル操作力を求める。死点越えのロック、スピンドル位置によるカタログ値の換算にも対応">
 <meta property="og:url" content="https://kotaooka.github.io/clamp-calc/">
 <meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
 <meta property="og:image" content="https://kotaooka.github.io/clamp-calc/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,6 +30,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "WebApplication", "name": "トグルクランプ締圧力計算機", "description": "下方押え型トグルクランプのリンク寸法から、ハンドル角ごとの締圧力とハンドル操作力を求める。死点越えのロック、スピンドル位置によるカタログ値の換算にも対応", "url": "https://kotaooka.github.io/clamp-calc/", "inLanguage": "ja", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}}
+</script>
 <script>
   try { const t = localStorage.getItem("qc-workbench-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) { }
 </script>
@@ -76,7 +83,8 @@ header.top { position: sticky; top: 0; z-index: 5; background: var(--bg); border
 .brand .home { font-size: .78rem; color: var(--muted); text-decoration: none; margin-right: -6px; }
 .brand .home:hover { color: var(--accent); text-decoration: underline; }
 .brand .crumb { font-size: .78rem; color: var(--muted); margin-right: -6px; }
-.brand .theme { margin-left: auto; }
+.brand .acts { margin-left: auto; display: flex; gap: 8px; }
+.brand .lang { text-decoration: none; }
 .lead { margin: 0; color: var(--ink2); font-size: .88rem; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 16px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
 .panel { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -128,10 +136,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 table.res { border-collapse: collapse; width: 100%; font-size: .9rem; }
 table.res th { text-align: left; font-weight: 400; color: var(--ink2); padding: 5px 8px 5px 0; }
 table.res th small { display: block; color: var(--muted); font-size: .74rem; }
-table.res td { font-family: var(--f-num); font-variant-numeric: tabular-nums; padding: 5px 0; text-align: right; white-space: nowrap; }
+table.res td { font-family: var(--f-num); font-variant-numeric: tabular-nums; padding: 5px 0; text-align: right; }
 table.res td .u { color: var(--muted); font-size: .8rem; margin-left: 3px; }
 table.res tr + tr { border-top: 1px solid var(--grid); }
-.judge { display: inline-block; border-radius: 4px; padding: 0 6px; margin-left: 6px; font-family: var(--f-ui); font-size: .8rem; font-weight: 700; }
+.judge { display: inline-block; white-space: nowrap; border-radius: 4px; padding: 0 6px; margin-left: 6px; font-family: var(--f-ui); font-size: .8rem; font-weight: 700; }
 .judge.ok { background: var(--ok-weak); color: var(--ok); }
 .judge.ng { background: var(--ng-weak); color: var(--ng); }
 .legend { display: flex; gap: 14px; font-size: .78rem; color: var(--ink2); flex-wrap: wrap; }
@@ -152,7 +160,7 @@ footer a { color: inherit; }
     <div class="brand">
       <a class="home" href="https://kotaooka.github.io/qc-workbench/" title="QC Workbench（ツール一覧）へ戻る">QC Workbench</a><span class="crumb" aria-hidden="true">›</span><h1>トグルクランプ締圧力計算機</h1>
       <span class="std">リンク解析 ／ 死点越え ／ 操作力</span>
-      <button class="btn theme" id="themeBtn" type="button" aria-label="表示テーマを切り替え">表示：自動</button>
+      <span class="acts"><a class="btn lang" href="en/" hreflang="en" lang="en">English</a><button class="btn theme" id="themeBtn" type="button" aria-label="表示テーマを切り替え">表示：自動</button></span>
     </div>
   </div>
 </header>
@@ -246,6 +254,7 @@ footer a { color: inherit; }
 </main>
 <div id="toast" hidden></div>
 
+<script src="js/i18n.js"></script>
 <script src="js/clamp.js"></script>
 <script src="js/app.js"></script>
 </body>
