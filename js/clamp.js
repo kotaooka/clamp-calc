@@ -10,6 +10,8 @@
   const len = v => Math.hypot(v[0], v[1]);
   const ang = v => Math.atan2(v[1], v[0]);
   const cross = (u, v) => u[0] * v[1] - u[1] * v[0];
+  // 画面の文は js/i18n.js の I18N.t() で訳す（Node では訳さずに値だけ差し込む）
+  const t = (s, ...a) => (typeof I18N !== 'undefined' ? I18N.t(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i])));
   const rot = (v, t) => [v[0] * Math.cos(t) - v[1] * Math.sin(t), v[0] * Math.sin(t) + v[1] * Math.cos(t)];
   const wrap = t => { while (t > Math.PI) t -= 2 * Math.PI; while (t < -Math.PI) t += 2 * Math.PI; return t; };
 
@@ -27,10 +29,10 @@
     const names = ['A', 'B', 'C', 'D', 'S', 'H'];
     for (const k of names) {
       const p = P[k];
-      if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return `点${k}の座標を入れてください。`;
+      if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return t('点{0}の座標を入れてください。', k);
     }
     const pairs = [['A', 'B', '押えアーム（A–B）'], ['B', 'C', 'カップラ（B–C）'], ['C', 'D', 'ロッカ（C–D）'], ['A', 'D', '台座（A–D）']];
-    for (const [p, q, name] of pairs) if (len(sub(P[p], P[q])) < 1e-6) return `${name}の長さが0です。点を離してください。`;
+    for (const [p, q, name] of pairs) if (len(sub(P[p], P[q])) < 1e-6) return t('{0}の長さが0です。点を離してください。', t(name));
     return null;
   }
 

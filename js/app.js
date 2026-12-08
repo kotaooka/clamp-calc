@@ -1,14 +1,16 @@
 (function () {
   'use strict';
   const { analyze, EXAMPLES } = window.ClampCalc;
+  const t = I18N.t;
+  const BASE = new URL('..', document.currentScript.src);
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const fmt = (v, d = 0) => !Number.isFinite(v) ? '―' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmt = (v, d = 0) => !Number.isFinite(v) ? '―' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: I18N.lang !== 'en' });
   const fN = v => fmt(v, Math.abs(v) >= 100 ? 0 : 1);
   const fE = v => fmt(v, v > 0 ? Math.min(6, Math.max(3, 2 - Math.floor(Math.log10(v)))) : 3);
   const fA = v => fmt(v, Math.abs(v) >= 10 ? 1 : 2);
-  function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2200); }
+  function toast(m) { const el = $('toast'); el.textContent = m; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { el.hidden = true; }, 2200); }
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
   const KEY = 'clamp-calc-inputs';
   const NAMES = ['A', 'B', 'C', 'D', 'S', 'H'];
@@ -32,7 +34,7 @@
   function buildTable() {
     const d = DESC[st.type];
     $('pts').innerHTML = `<tr><th></th><th>X [mm]</th><th>Y [mm]</th></tr>` + NAMES.map(k =>
-      `<tr><th><b>${k}</b><small>${esc(d[k])}</small></th><td><input type="text" inputmode="decimal" id="p-${k}-0" aria-label="${k}のX"></td><td><input type="text" inputmode="decimal" id="p-${k}-1" aria-label="${k}のY"></td></tr>`).join('');
+      `<tr><th><b>${k}</b><small>${esc(t(d[k]))}</small></th><td><input type="text" inputmode="decimal" id="p-${k}-0" aria-label="${esc(t('{0}のX', k))}"></td><td><input type="text" inputmode="decimal" id="p-${k}-1" aria-label="${esc(t('{0}のY', k))}"></td></tr>`).join('');
     NAMES.forEach(k => [0, 1].forEach(j => {
       const el = $(`p-${k}-${j}`); el.value = st.P[k][j];
       el.addEventListener('input', () => { st.P[k][j] = el.value; atLock(); save(); render(); });
@@ -50,13 +52,13 @@
     if (b.dataset.v === st.type) return;
     const z = st.zoom; st = fromExample(b.dataset.v); st.zoom = z;
     setType(st.type); fillFields(); atLock(); save(); render();
-    toast('ハンドルの付き方を変えたので、その例を入れました');
+    toast(t('ハンドルの付き方を変えたので、その例を入れました'));
   }));
   $('example').addEventListener('click', () => { const z = st.zoom; st = fromExample(st.type); st.zoom = z; setType(st.type); fillFields(); atLock(); save(); render(); });
   $('toE').addEventListener('click', () => {
-    const t = num(st.turns), p = num(st.pitch);
-    if (!(t >= 0) || !(p > 0)) { toast('回転数とピッチを入れてください'); return; }
-    st.e = String(+(t * p).toFixed(4)); $('e').value = st.e; save(); render();
+    const tn = num(st.turns), p = num(st.pitch);
+    if (!(tn >= 0) || !(p > 0)) { toast(t('回転数とピッチを入れてください')); return; }
+    st.e = String(+(tn * p).toFixed(4)); $('e').value = st.e; save(); render();
   });
   document.querySelectorAll('#zoom button').forEach(b => b.addEventListener('click', () => { st.zoom = b.dataset.v; save(); render(); }));
 
@@ -131,7 +133,7 @@
     pts.push([lockP.S[0] + 22, base], [lockP.S[0] - 22, base]);
     const F = frame(pts, W, H, 26);
     lastFrame = F;
-    let s = svgOpen(W, H, 'トグルクランプの機構図') + gridLines(W, H);
+    let s = svgOpen(W, H, t('トグルクランプの機構図')) + gridLines(W, H);
     const ink = css('--ink'), mut = css('--muted'), sf = css('--surface'), ln = css('--line');
     const bx0 = Math.min(lockP.A[0], lockP.D[0]) - 10, bx1 = Math.max(lockP.A[0], lockP.D[0]) + 10;
     s += `<polygon points="${pl(F, [[bx0, base], [bx1, base], [lockP.A[0] + 6, lockP.A[1]], [lockP.A[0] - 6, lockP.A[1]]])}" fill="${ln}" fill-opacity=".7"/>`;
@@ -139,7 +141,7 @@
     const wx0 = lockP.S[0] - 22, wx1 = lockP.S[0] + 22;
     const [p0x, p0y] = F.P([wx0, yc]), [p1x, p1y] = F.P([wx1, base]);
     s += `<rect x="${p0x}" y="${p0y}" width="${p1x - p0x}" height="${Math.max(0, p1y - p0y)}" fill="${ln}" fill-opacity=".45" stroke="${mut}" stroke-width="1"/>`;
-    if (p1y - p0y > 16) s += `<text x="${(p0x + p1x) / 2}" y="${p1y - 5}" font-size="11" fill="${mut}" text-anchor="middle">ワーク</text>`;
+    if (p1y - p0y > 16) s += `<text x="${(p0x + p1x) / 2}" y="${p1y - 5}" font-size="11" fill="${mut}" text-anchor="middle">${esc(t('ワーク'))}</text>`;
     const [g0x, gy] = F.P([Math.min(bx0, wx0) - 8, base]), [g1x] = F.P([Math.max(bx1, wx1) + 8, base]);
     s += `<line x1="${g0x}" x2="${g1x}" y1="${gy}" y2="${gy}" stroke="${mut}" stroke-width="1.5"/>`;
     if (iCur >= 0 && iCur !== res.poses.length - 1) s += bodies(F, lock, st.type, { ghost: true });
@@ -161,7 +163,7 @@
       const acc = css('--accent');
       NAMES.forEach(k => {
         const [x, y] = F.P(lockP[k]);
-        s += `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${acc}" stroke-width="2" pointer-events="none"/><circle class="hd" data-k="${k}" cx="${x}" cy="${y}" r="18" fill="${acc}" fill-opacity="0"><title>${k}をドラッグして動かす</title></circle>`;
+        s += `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${acc}" stroke-width="2" pointer-events="none"/><circle class="hd" data-k="${k}" cx="${x}" cy="${y}" r="18" fill="${acc}" fill-opacity="0"><title>${esc(t('{0}をドラッグして動かす', k))}</title></circle>`;
       });
     }
     $('mech').innerHTML = s + '</svg>';
@@ -214,11 +216,11 @@
     $('handLegend').hidden = handLine == null;
     const hMax = Math.max(...hs, handLine ?? 0, 0);
     const panels = [
-      { y0: T, lo: 0, hi: Fmax * 1.12, arr: res.F, c: css('--s1'), name: '締圧力 [N]' },
-      { y0: T + ph + gap, lo: hMin < 0 ? hMin * 1.15 : 0, hi: Math.max(hMax * (handLine != null && handLine >= Math.max(...hs) ? 1.4 : 1.15), 1e-6), arr: res.Fh, c: css('--s2'), name: '操作力 [N]' }
+      { y0: T, lo: 0, hi: Fmax * 1.12, arr: res.F, c: css('--s1'), name: t('締圧力 [N]') },
+      { y0: T + ph + gap, lo: hMin < 0 ? hMin * 1.15 : 0, hi: Math.max(hMax * (handLine != null && handLine >= Math.max(...hs) ? 1.4 : 1.15), 1e-6), arr: res.Fh, c: css('--s2'), name: t('操作力 [N]') }
     ];
     const ink2 = css('--ink2'), mut = css('--muted'), gr = css('--grid'), ln = css('--line'), num = esc(css('--f-num'));
-    let s = svgOpen(W, H, '締圧力とハンドル操作力のグラフ');
+    let s = svgOpen(W, H, t('締圧力とハンドル操作力のグラフ'));
     const xt = niceTicks(xmin, xmax, 6);
     for (const p of panels) {
       const Y = v => p.y0 + ph - (v - p.lo) / (p.hi - p.lo) * ph;
@@ -235,18 +237,24 @@
     }
     if (handLine != null) {
       const y = panels[1].Y(handLine), c2 = panels[1].c;
-      s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${c2}" stroke-width="1.4" stroke-dasharray="6 4"/><text x="${W - R - 6}" y="${y - 5}" font-size="11" fill="${ink2}" text-anchor="end">手の力 ${esc(fN(handLine))} N</text>`;
+      s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${c2}" stroke-width="1.4" stroke-dasharray="6 4"/><text x="${W - R - 6}" y="${y - 5}" font-size="11" fill="${ink2}" text-anchor="end">${esc(t('手の力 {0} N', fN(handLine)))}</text>`;
     }
     const yb = T + 2 * ph + gap;
     xt.t.forEach(v => { s += `<text x="${X(v)}" y="${yb + 15}" font-size="11" fill="${ink2}" text-anchor="middle" font-family="${num}">${esc(fmt(v, xt.step < 1 ? 1 : 0))}</text>`; });
-    s += `<text x="${W - R}" y="${yb + 28}" font-size="11" fill="${ink2}" text-anchor="end">ハンドル角（死点0°）[°]</text>`;
-    const marks = [[res.phiContact, '当たり'], [0, '死点'], [pEnd, 'ロック']];
-    marks.forEach(([v, t], j) => {
+    s += `<text x="${W - R}" y="${yb + 28}" font-size="11" fill="${ink2}" text-anchor="end">${esc(t('ハンドル角（死点0°）[°]'))}</text>`;
+    const marks = [[res.phiContact, t('当たり')], [0, t('死点')], [pEnd, t('ロック')]];
+    const rows = [];
+    marks.forEach(([v, lab], j) => {
       if (v == null || v < xmin) return; const x = X(v);
       s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${yb}" stroke="${mut}" stroke-dasharray="4 3"/>`;
-      s += `<text x="${x + (j === 2 ? -4 : 4)}" y="${yb - 6}" font-size="10.5" fill="${mut}" text-anchor="${j === 2 ? 'end' : 'start'}">${t}</text>`;
+      // 文字の幅を見積もり、隣の印の文字と重なるときは 1 段上に置く
+      const w = [...lab].reduce((a, c) => a + (c.charCodeAt(0) > 0x2000 ? 10.5 : 6), 0);
+      const a0 = j === 2 ? x - 4 - w : x + 4, a1 = a0 + w;
+      let r = 0; while ((rows[r] || []).some(([p0, p1]) => a0 < p1 + 4 && p0 < a1 + 4)) r++;
+      (rows[r] = rows[r] || []).push([a0, a1]);
+      s += `<text x="${x + (j === 2 ? -4 : 4)}" y="${yb - 6 - 13 * r}" font-size="10.5" fill="${mut}" text-anchor="${j === 2 ? 'end' : 'start'}">${esc(lab)}</text>`;
     });
-    { const x = X(res.phiFhMax), y = panels[1].Y(res.FhMax); s += `<circle cx="${x}" cy="${y}" r="3.5" fill="${panels[1].c}"/><text x="${x + 7}" y="${y + 4}" font-size="11" fill="${ink2}" font-family="${num}">最大${esc(fN(res.FhMax))} N</text>`; }
+    { const x = X(res.phiFhMax), y = panels[1].Y(res.FhMax); s += `<circle cx="${x}" cy="${y}" r="3.5" fill="${panels[1].c}"/><text x="${x + 7}" y="${y + 4}" font-size="11" fill="${ink2}" font-family="${num}">${esc(t('最大{0} N', fN(res.FhMax)))}</text>`; }
     const ic = curIndex(), vc = res.phi[ic];
     if (vc >= xmin) {
       const x = X(vc); s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${yb}" stroke="${css('--accent')}" stroke-width="1.6"/>`;
@@ -279,14 +287,14 @@
   });
   $('toLock').addEventListener('click', () => { atLock(); renderView(); });
   let raf = 0;
-  function stopPlay() { if (raf) { cancelAnimationFrame(raf); raf = 0; $('play').textContent = '開閉を動かす'; } }
+  function stopPlay() { if (raf) { cancelAnimationFrame(raf); raf = 0; $('play').textContent = t('開閉を動かす'); } }
   $('play').addEventListener('click', () => {
     if (raf) { stopPlay(); return; }
     if (!res || res.error) return;
     const p = res.phi, a = p[0], b = p[p.length - 1];
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { cur = a; renderView(); return; }
     const T0 = performance.now(), dur = 3200;
-    $('play').textContent = '止める';
+    $('play').textContent = t('止める');
     const step = now => {
       const t = ((now - T0) % (2 * dur)) / dur, u = t < 1 ? 1 - t : t - 1;
       const w = Math.cbrt(2 * u - 1);
@@ -304,46 +312,47 @@
     copyRows.length = 0;
     if (!res || res.error) {
       $('res').innerHTML = '';
-      if (res && res.error) msgs.push(['err', res.error]);
+      if (res && res.error) msgs.push(['err', t(res.error)]);
       $('msgs').innerHTML = msgs.map(([k, t]) => `<div class="msg ${k}">${esc(t)}</div>`).join('');
       return;
     }
     const row = (th, v, u, sub, extra = '') => `<tr><th>${esc(th)}${sub ? `<small>${esc(sub)}</small>` : ''}</th><td>${esc(v)}<span class="u">${esc(u)}</span>${extra}</td></tr>`;
     let h = '<table class="res">';
     const add = (th, v, u, sub, extra) => { h += row(th, v, u, sub, extra); copyRows.push([th, v.replace(/,/g, ''), u]); };
-    add('最大締圧力', fN(res.Fpeak), 'N', '死点を通るとき（k × e）',
-      res.allow ? `<span class="judge ${res.allow.ok ? 'ok' : 'ng'}">${res.allow.ok ? '○ 許容内' : '✕ 超過'}</span>` : '');
-    add('ロック時の締圧力', fN(res.Flock), 'N', `死点越えでスピンドルが${fmt(res.dropLock, 3)} mm戻った分を引いた値`);
-    add('死点越え角', fA(res.beta), '°', 'ロック位置が死点を越えている角度（ハンドル）');
-    add('当たり始め', res.phiContact == null ? '―' : fA(res.phiContact), '°', '死点を0° としたハンドル角');
-    add('最大ハンドル操作力', fN(res.FhMax), 'N', `ハンドル角${fA(res.phiFhMax)}° のとき。握りにハンドルと直角に掛ける力`,
-      res.hand ? `<span class="judge ${res.hand.ok ? 'ok' : 'ng'}">${res.hand.ok ? '○ 閉じられる' : '✕ 力が足りない'}</span>` : '');
+    const judge = (ok, yes, no) => `<span class="judge ${ok ? 'ok' : 'ng'}">${esc(ok ? yes : no)}</span>`;
+    add(t('最大締圧力'), fN(res.Fpeak), 'N', t('死点を通るとき（k × e）'),
+      res.allow ? judge(res.allow.ok, t('○ 許容内'), t('✕ 超過')) : '');
+    add(t('ロック時の締圧力'), fN(res.Flock), 'N', t('死点越えでスピンドルが{0} mm戻った分を引いた値', fmt(res.dropLock, 3)));
+    add(t('死点越え角'), fA(res.beta), '°', t('ロック位置が死点を越えている角度（ハンドル）'));
+    add(t('当たり始め'), res.phiContact == null ? '―' : fA(res.phiContact), '°', t('死点を0° としたハンドル角'));
+    add(t('最大ハンドル操作力'), fN(res.FhMax), 'N', t('ハンドル角{0}° のとき。握りにハンドルと直角に掛ける力', fA(res.phiFhMax)),
+      res.hand ? judge(res.hand.ok, t('○ 閉じられる'), t('✕ 力が足りない')) : '');
     if (res.hand) {
-      if (res.hand.eMax == null) add('越えられる調整量の上限', '―', '', `手の力${fN(res.hand.F)} Nなら、全開で当たらない範囲（${fmt(res.hand.eCap, 1)} mmまで）のどの調整量でも越えられる`);
-      else add('越えられる調整量の上限', fE(res.hand.eMax), 'mm', `手の力${fN(res.hand.F)} Nのとき。最大締圧力は${fN(res.hand.Fmax)} N`);
+      if (res.hand.eMax == null) add(t('越えられる調整量の上限'), '―', '', t('手の力{0} Nなら、全開で当たらない範囲（{1} mmまで）のどの調整量でも越えられる', fN(res.hand.F), fmt(res.hand.eCap, 1)));
+      else add(t('越えられる調整量の上限'), fE(res.hand.eMax), 'mm', t('手の力{0} Nのとき。最大締圧力は{1} N', fN(res.hand.F), fN(res.hand.Fmax)));
     }
-    add('死点でのリンク力', fN(Math.abs(res.FLink)), 'N', res.FLink >= 0 ? '圧縮' : '引張');
-    add('死点での支点Aの反力', fN(res.RA), 'N', '押えアームの支点ピンに掛かる力');
-    if (res.allow) add('許容値（保持力の換算）', fN(res.allow.F), 'N', `スピンドル位置${fmt(res.allow.r, 1)} mmでの換算値`);
-    add('押えアームの開き角', fA(res.armOpen), '°', res.openCheck ? `カタログ${fA(res.openCheck.cat)}° との差 ${res.openCheck.diff >= 0 ? '+' : ''}${fA(res.openCheck.diff)}°。全開でスピンドルが${fmt(res.liftOpen, 1)} mm上がる` : `全開でスピンドルが${fmt(res.liftOpen, 1)} mm上がる`,
-      res.openCheck ? `<span class="judge ${res.openCheck.ok ? 'ok' : 'ng'}">${res.openCheck.ok ? '○ カタログと合う' : '! 差が大きい'}</span>` : '');
+    add(t('死点でのリンク力'), fN(Math.abs(res.FLink)), 'N', res.FLink >= 0 ? t('圧縮') : t('引張'));
+    add(t('死点での支点Aの反力'), fN(res.RA), 'N', t('押えアームの支点ピンに掛かる力'));
+    if (res.allow) add(t('許容値（保持力の換算）'), fN(res.allow.F), 'N', t('スピンドル位置{0} mmでの換算値', fmt(res.allow.r, 1)));
+    add(t('押えアームの開き角'), fA(res.armOpen), '°', res.openCheck ? t('カタログ{0}° との差 {1}°。全開でスピンドルが{2} mm上がる', fA(res.openCheck.cat), (res.openCheck.diff >= 0 ? '+' : '') + fA(res.openCheck.diff), fmt(res.liftOpen, 1)) : t('全開でスピンドルが{0} mm上がる', fmt(res.liftOpen, 1)),
+      res.openCheck ? judge(res.openCheck.ok, t('○ カタログと合う'), t('! 差が大きい')) : '');
     h += '</table>';
     $('res').innerHTML = h;
-    copyRows.unshift(['ハンドルの付き方', st.type === 'arm' ? '押えアームに付く' : '台座に付く', ''],
-      ...NAMES.map(k => [`点${k}（X, Y）`, `${inp.P[k][0]}, ${inp.P[k][1]}`, 'mm']),
-      ['等価剛性k', String(inp.k), 'N/mm'], ['調整量e', String(inp.e), 'mm'], ['ハンドル操作角度', String(inp.op), '°'],
-      ...(inp.hand ? [['手で掛ける力', String(inp.hand), 'N']] : []),
-      ...(inp.rated ? [['保持力（カタログ）', String(inp.rated.F), 'N'], ['保持力のスピンドル位置', String(inp.rated.r), 'mm']] : []),
-      ...(inp.openCat ? [['アーム開き角度（カタログ）', String(inp.openCat), '°']] : []));
+    copyRows.unshift([t('ハンドルの付き方'), st.type === 'arm' ? t('押えアームに付く') : t('台座に付く'), ''],
+      ...NAMES.map(k => [t('点{0}（X, Y）', k), `${inp.P[k][0]}, ${inp.P[k][1]}`, 'mm']),
+      [t('等価剛性k'), String(inp.k), 'N/mm'], [t('調整量e'), String(inp.e), 'mm'], [t('ハンドル操作角度'), String(inp.op), '°'],
+      ...(inp.hand ? [[t('手で掛ける力'), String(inp.hand), 'N']] : []),
+      ...(inp.rated ? [[t('保持力（カタログ）'), String(inp.rated.F), 'N'], [t('保持力のスピンドル位置'), String(inp.rated.r), 'mm']] : []),
+      ...(inp.openCat ? [[t('アーム開き角度（カタログ）'), String(inp.openCat), '°']] : []));
 
-    if (res.beta < 0.05) msgs.push(['warn', '! ロック位置が死点とほぼ同じです。ストッパで死点を少し越えた位置に止まるようにしないと、ワークからの反力でハンドルが開くおそれがあります。']);
-    if (res.Flock <= 0) msgs.push(['err', '× ロック位置ではスピンドルが当たり面から離れ、締圧力が0です。調整量を増やすか、死点越え角を小さくしてください。']);
-    if (res.contactAtOpen) msgs.push(['warn', '! 全開でもスピンドルが当たり面に届いています。調整量か開き角を見直してください。']);
-    if (res.end !== 'op') msgs.push(['warn', `! ハンドルは${fA(res.opReached)}° までしか開けません（${res.end === 'reverse' ? 'ハンドルの回る向きが逆になる' : 'リンクがそれ以上動かない'}ため）。そこまでで計算しています。`]);
-    if (res.allow && !res.allow.ok) msgs.push(['err', `× 最大締圧力${fN(res.Fpeak)} Nが、保持力をこのスピンドル位置に換算した許容値${fN(res.allow.F)} Nを超えています。調整量を減らすか、スピンドルを支点に近づけてください。`]);
-    if (res.hand && !res.hand.ok) msgs.push(['err', `× 最大ハンドル操作力${fN(res.FhMax)} Nが手で掛ける力${fN(res.hand.F)} Nを超え、死点を越えて閉じられません。${res.hand.eMax != null ? `調整量を${fE(res.hand.eMax)} mm以下にしてください。` : ''}`]);
-    if (res.openCheck && !res.openCheck.ok) msgs.push(['warn', `! 入れた寸法で計算した押えアームの開き角${fA(res.openCheck.calc)}° が、カタログの${fA(res.openCheck.cat)}° と${fA(Math.abs(res.openCheck.diff))}° 違います。点の位置かハンドル操作角度を見直してください。`]);
-    if (!res.allow && (String(st.rf ?? '').trim() === '' || String(st.rr ?? '').trim() === '')) msgs.push(['info', 'カタログの保持力とそのスピンドル位置を入れると、許容値と比べて判定します。']);
+    if (res.beta < 0.05) msgs.push(['warn', t('! ロック位置が死点とほぼ同じです。ストッパで死点を少し越えた位置に止まるようにしないと、ワークからの反力でハンドルが開くおそれがあります。')]);
+    if (res.Flock <= 0) msgs.push(['err', t('× ロック位置ではスピンドルが当たり面から離れ、締圧力が0です。調整量を増やすか、死点越え角を小さくしてください。')]);
+    if (res.contactAtOpen) msgs.push(['warn', t('! 全開でもスピンドルが当たり面に届いています。調整量か開き角を見直してください。')]);
+    if (res.end !== 'op') msgs.push(['warn', t('! ハンドルは{0}° までしか開けません（{1}ため）。そこまでで計算しています。', fA(res.opReached), res.end === 'reverse' ? t('ハンドルの回る向きが逆になる') : t('リンクがそれ以上動かない'))]);
+    if (res.allow && !res.allow.ok) msgs.push(['err', t('× 最大締圧力{0} Nが、保持力をこのスピンドル位置に換算した許容値{1} Nを超えています。調整量を減らすか、スピンドルを支点に近づけてください。', fN(res.Fpeak), fN(res.allow.F))]);
+    if (res.hand && !res.hand.ok) msgs.push(['err', t('× 最大ハンドル操作力{0} Nが手で掛ける力{1} Nを超え、死点を越えて閉じられません。{2}', fN(res.FhMax), fN(res.hand.F), res.hand.eMax != null ? t('調整量を{0} mm以下にしてください。', fE(res.hand.eMax)) : '').trim()]);
+    if (res.openCheck && !res.openCheck.ok) msgs.push(['warn', t('! 入れた寸法で計算した押えアームの開き角{0}° が、カタログの{1}° と{2}° 違います。点の位置かハンドル操作角度を見直してください。', fA(res.openCheck.calc), fA(res.openCheck.cat), fA(Math.abs(res.openCheck.diff)))]);
+    if (!res.allow && (String(st.rf ?? '').trim() === '' || String(st.rr ?? '').trim() === '')) msgs.push(['info', t('カタログの保持力とそのスピンドル位置を入れると、許容値と比べて判定します。')]);
     $('msgs').innerHTML = msgs.map(([k, t]) => `<div class="msg ${k}">${esc(t)}</div>`).join('');
   }
 
@@ -351,14 +360,14 @@
     drawMech(); drawPlot();
     const ok = res && !res.error;
     ang.disabled = !ok; $('play').disabled = !ok; $('toLock').disabled = !ok;
-    if (!ok) { $('readout').innerHTML = ''; $('angLabel').textContent = 'ハンドル角'; return; }
+    if (!ok) { $('readout').innerHTML = ''; $('angLabel').textContent = t('ハンドル角'); return; }
     const p = res.phi, i = curIndex();
     ang.min = p[0]; ang.max = p[p.length - 1]; ang.step = 0.01;
     if (document.activeElement !== ang) ang.value = cur == null ? p[p.length - 1] : cur;
     const phi = p[i];
-    const where = i === p.length - 1 ? '（ロック位置）' : phi < (res.phiContact ?? -Infinity) ? '（当たる前）' : '';
-    $('angLabel').textContent = `ハンドル角（死点0°、閉じる向きが正）${where}`;
-    $('readout').innerHTML = `<div><span>ハンドル角</span><b>${esc(fA(phi))}</b> <small>°</small></div><div><span>締圧力</span><b>${esc(fN(res.F[i]))}</b> <small>N</small></div><div><span>操作力</span><b>${esc(fN(res.Fh[i]))}</b> <small>N</small></div>`;
+    const where = i === p.length - 1 ? t('（ロック位置）') : phi < (res.phiContact ?? -Infinity) ? t('（当たる前）') : '';
+    $('angLabel').textContent = t('ハンドル角（死点0°、閉じる向きが正）{0}', where).trim();
+    $('readout').innerHTML = `<div><span>${esc(t('ハンドル角'))}</span><b>${esc(fA(phi))}</b> <small>°</small></div><div><span>${esc(t('締圧力'))}</span><b>${esc(fN(res.F[i]))}</b> <small>N</small></div><div><span>${esc(t('操作力'))}</span><b>${esc(fN(res.Fh[i]))}</b> <small>N</small></div>`;
   }
   function render() {
     document.querySelectorAll('#zoom button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === st.zoom)));
@@ -369,18 +378,18 @@
   }
 
   $('copy').addEventListener('click', () => {
-    if (!copyRows.length) { toast('先に正しい値を入れてください'); return; }
+    if (!copyRows.length) { toast(t('先に正しい値を入れてください')); return; }
     const text = copyRows.map(r => r.join('\t')).join('\n');
-    const done = () => toast('コピーしました。Excelに貼り付けられます');
+    const done = () => toast(t('コピーしました。Excelに貼り付けられます'));
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
     function fallback() {
       const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
       let ok = false; try { ok = document.execCommand('copy'); } catch (e) { }
-      ta.remove(); toast(ok ? 'コピーしました。Excelに貼り付けられます' : 'コピーできませんでした。表を選んでコピーしてください');
+      ta.remove(); toast(ok ? t('コピーしました。Excelに貼り付けられます') : t('コピーできませんでした。表を選んでコピーしてください'));
     }
   });
 
-  const THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: '表示：自動', light: '表示：ライト', dark: '表示：ダーク' }, THEME_KEY = 'qc-workbench-theme';
+  const THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: t('表示：自動'), light: t('表示：ライト'), dark: t('表示：ダーク') }, THEME_KEY = 'qc-workbench-theme';
   const readTheme = () => { try { const t = localStorage.getItem(THEME_KEY); return THEMES.includes(t) ? t : 'auto'; } catch (e) { return 'auto'; } };
   let theme = readTheme();
   function applyTheme(t) {
@@ -403,10 +412,10 @@
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').then(reg => {
+      navigator.serviceWorker.register(new URL('sw.js', BASE)).then(reg => {
         reg.addEventListener('updatefound', () => {
           const w = reg.installing; if (!w) return;
-          w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('新しい版を取り込みました。開き直すと反映されます'); });
+          w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast(t('新しい版を取り込みました。開き直すと反映されます')); });
         });
       }).catch(() => { });
     });
