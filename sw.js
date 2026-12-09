@@ -1,4 +1,4 @@
-const VERSION = 'v1.2.1';
+const VERSION = 'v1.2.2';
 const APP_CACHE = `clamp-calc-${VERSION}`;
 const FONT_CACHE = 'clamp-calc-fonts';
 

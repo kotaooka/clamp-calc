@@ -125,6 +125,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .figure { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); overflow: hidden; }
 .figure svg { display: block; width: 100%; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 #mech svg { max-height: 380px; }
+#mech:empty, #plot:empty { box-sizing: content-box; }
+#mech:empty { aspect-ratio: 560 / 360; max-height: 380px; }
+#plot:empty { aspect-ratio: 560 / 330; }
+@media (max-width: 547px), (min-width: 761px) and (max-width: 903px) { #plot:empty { aspect-ratio: 400 / 300; } }
 .figure .hd { cursor: grab; }
 .figure.dragging, .figure.dragging .hd { cursor: grabbing; }
 #plot svg { cursor: ew-resize; }
@@ -175,7 +179,7 @@ footer a { color: inherit; }
         <h2>Clamp geometry (locked position)</h2>
         <div class="seg full" id="type" role="group" aria-label="Handle mounting"><button type="button" data-v="arm" aria-pressed="true">Clamp arm<br>holds the handle</button><button type="button" data-v="base" aria-pressed="false">Base<br>holds the handle</button></div>
         <p class="hint">Enter the coordinates in mm with the handle closed against the stop. Y points up. You can also drag the ○ marks in the drawing.</p>
-        <table class="pts" id="pts"></table>
+        <table class="pts" id="pts"><tbody><tr><th></th><th>X [mm]</th><th>Y [mm]</th></tr><tr><th><b>A</b><small>Arm pivot (base)</small></th><td><input type="text" inputmode="decimal" id="p-A-0" aria-label="X of A"></td><td><input type="text" inputmode="decimal" id="p-A-1" aria-label="Y of A"></td></tr><tr><th><b>B</b><small>Arm–handle joint</small></th><td><input type="text" inputmode="decimal" id="p-B-0" aria-label="X of B"></td><td><input type="text" inputmode="decimal" id="p-B-1" aria-label="Y of B"></td></tr><tr><th><b>C</b><small>Handle–link joint</small></th><td><input type="text" inputmode="decimal" id="p-C-0" aria-label="X of C"></td><td><input type="text" inputmode="decimal" id="p-C-1" aria-label="Y of C"></td></tr><tr><th><b>D</b><small>Link pivot (base)</small></th><td><input type="text" inputmode="decimal" id="p-D-0" aria-label="X of D"></td><td><input type="text" inputmode="decimal" id="p-D-1" aria-label="Y of D"></td></tr><tr><th><b>S</b><small>Spindle tip (touches work)</small></th><td><input type="text" inputmode="decimal" id="p-S-0" aria-label="X of S"></td><td><input type="text" inputmode="decimal" id="p-S-1" aria-label="Y of S"></td></tr><tr><th><b>H</b><small>Handle grip</small></th><td><input type="text" inputmode="decimal" id="p-H-0" aria-label="X of H"></td><td><input type="text" inputmode="decimal" id="p-H-1" aria-label="Y of H"></td></tr></tbody></table>
         <div class="row"><button class="btn" type="button" id="example">Enter example</button></div>
         <p class="hint">The example dimensions are made-up values for showing the motion, not the dimensions of a real product.</p>
       </div>
@@ -222,11 +226,11 @@ footer a { color: inherit; }
         <div class="figure" id="mech"></div>
         <div class="legend"><span style="--c:var(--ink)">Clamp arm</span><span style="--c:var(--accent)">Handle</span><span style="--c:var(--ink2)">Link</span><span class="dash" style="--c:var(--muted)">Dead-center line (B–D)</span></div>
         <div class="slider">
-          <label for="ang" class="hint" id="angLabel">Handle angle</label>
+          <label for="ang" class="hint" id="angLabel">Handle angle (0° at dead center, positive when closing) (locked position)</label>
           <input type="range" id="ang" min="0" max="1000" value="1000">
           <div class="row"><button class="btn" type="button" id="play">Animate open and close</button><button class="btn" type="button" id="toLock">Back to locked position</button></div>
         </div>
-        <div class="readout" id="readout"></div>
+        <div class="readout" id="readout"><div><span>Handle angle</span><b>2.18</b> <small>°</small></div><div><span>Clamping force</span><b>434</b> <small>N</small></div><div><span>Handle force</span><b>-46.7</b> <small>N</small></div></div>
         <div class="msgs" id="msgs"></div>
       </div>
       <div class="box">
@@ -235,12 +239,12 @@ footer a { color: inherit; }
           <div class="seg" id="zoom" role="group" aria-label="Chart range"><button type="button" data-v="near" aria-pressed="true">Near dead center</button><button type="button" data-v="all" aria-pressed="false">From fully open</button></div>
         </div>
         <div class="figure" id="plot"></div>
-        <div class="legend"><span style="--c:var(--s1)">Clamping force</span><span style="--c:var(--s2)">Handle force</span><span class="dash" id="handLegend" style="--c:var(--s2)" hidden>Hand force</span><span class="dash" style="--c:var(--muted)">First contact, dead center, locked</span></div>
+        <div class="legend"><span style="--c:var(--s1)">Clamping force</span><span style="--c:var(--s2)">Handle force</span><span class="dash" id="handLegend" style="--c:var(--s2)">Hand force</span><span class="dash" style="--c:var(--muted)">First contact, dead center, locked</span></div>
         <p class="hint">The horizontal axis is the handle angle with 0° at dead center, positive in the closing direction. Where the handle force is negative, the handle keeps turning toward closed even if you let go. Sliding across the chart also moves the drawing above.</p>
       </div>
       <div class="box">
         <h2>Results</h2>
-        <div id="res"></div>
+        <div id="res"><table class="res"><tbody><tr><th>Maximum clamping force<small>When passing dead center (k × e)</small></th><td>1,200<span class="u">N</span><span class="judge ok">○ Within limit</span></td></tr><tr><th>Clamping force when locked<small>Less the 0.255 mm the spindle backs off past dead center</small></th><td>434<span class="u">N</span></td></tr><tr><th>Over-center angle<small>How far the locked position is past dead center (handle angle)</small></th><td>2.18<span class="u">°</span></td></tr><tr><th>First contact<small>Handle angle with 0° at dead center</small></th><td>-3.04<span class="u">°</span></td></tr><tr><th>Maximum handle force<small>At a handle angle of -1.65°. Force at the grip, perpendicular to the handle</small></th><td>47.4<span class="u">N</span><span class="judge ok">○ Can close</span></td></tr><tr><th>Largest adjustment you can push over<small>With a hand force of 100 N. The maximum clamping force is 2012 N</small></th><td>0.671<span class="u">mm</span></td></tr><tr><th>Link force at dead center<small>Compression</small></th><td>3,210<span class="u">N</span></td></tr><tr><th>Reaction at pivot A at dead center<small>Force on the clamp arm pivot pin</small></th><td>4,240<span class="u">N</span></td></tr><tr><th>Allowable value (converted holding capacity)<small>Converted to a spindle position of 70.0 mm</small></th><td>1,714<span class="u">N</span></td></tr><tr><th>Clamp arm opening angle<small>-0.48° from the catalog value of 75.0°. The spindle rises 67.5 mm when fully open</small></th><td>74.5<span class="u">°</span><span class="judge ok">○ Matches catalog</span></td></tr></tbody></table></div>
         <div class="row"><button class="btn" type="button" id="copy">Copy results (for Excel)</button></div>
       </div>
     </div>
