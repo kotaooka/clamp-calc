@@ -1,4 +1,5 @@
 {
+  "下方押え型トグルクランプのリンク寸法から、ハンドル角ごとの締圧力とハンドル操作力を求める": "Finds the clamping force and handle force at each handle angle from the linkage dimensions of a hold-down toggle clamp",
   "下方押え型トグルクランプのリンク寸法から、ハンドル角ごとの締圧力とハンドル操作力を求める。死点越えのロック、スピンドル位置によるカタログ値の換算にも対応": "Finds the clamping force and handle force at each handle angle from the linkage dimensions of a hold-down toggle clamp. Also covers the over-center lock and converts catalog values by spindle position.",
   "トグルクランプ締圧力計算機｜リンク寸法・死点越え・操作力": "Toggle Clamp Force Calculator | Over-Center, Handle Force",
   "トグルクランプ締圧力計算機：ハンドル角ごとの締圧力とハンドル操作力のグラフ": "Toggle Clamp Force Calculator: chart of clamping force and handle force against handle angle",

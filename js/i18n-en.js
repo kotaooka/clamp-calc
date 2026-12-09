@@ -79,6 +79,7 @@ window.I18N_EN = {
   "・": "·",
   "・ MIT License": "· MIT License",
   "下方押え型トグルクランプのリンクの寸法から、ハンドルを閉じていくときの締圧力とハンドル操作力を求めます。死点を越えてロックした位置の締圧力、手で掛ける力で閉じられるか、カタログの保持力・アーム開き角度との照合も出します。": "Finds the clamping force and handle force while the handle of a hold-down toggle clamp is closed, from its linkage dimensions. Also gives the clamping force at the over-center locked position, whether your hand force can close the clamp, and a check against the catalog holding capacity and arm opening angle.",
+  "下方押え型トグルクランプのリンク寸法から、ハンドル角ごとの締圧力とハンドル操作力を求める": "Finds the clamping force and handle force at each handle angle from the linkage dimensions of a hold-down toggle clamp",
   "下方押え型トグルクランプのリンク寸法から、ハンドル角ごとの締圧力とハンドル操作力を求める。死点越えのロック、スピンドル位置によるカタログ値の換算にも対応": "Finds the clamping force and handle force at each handle angle from the linkage dimensions of a hold-down toggle clamp. Also covers the over-center lock and converts catalog values by spindle position.",
   "例 100": "e.g. 100",
   "例の寸法は動きを見るための架空の値で、実在の製品の寸法ではありません。": "The example dimensions are made-up values for showing the motion, not the dimensions of a real product.",

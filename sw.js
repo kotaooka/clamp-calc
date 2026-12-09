@@ -1,4 +1,4 @@
-const VERSION = 'v1.2.0';
+const VERSION = 'v1.2.1';
 const APP_CACHE = `clamp-calc-${VERSION}`;
 const FONT_CACHE = 'clamp-calc-fonts';
 
@@ -12,6 +12,7 @@ const ASSETS = [
   './js/clamp.js',
   './js/app.js',
   './manifest.webmanifest',
+  './en/manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
