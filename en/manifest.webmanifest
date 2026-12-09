@@ -1,6 +1,6 @@
 {
   "name": "Toggle Clamp Force Calculator",
-  "short_name": "Clamp Force",
+  "short_name": "Clamp",
   "description": "Finds the clamping force and handle force at each handle angle from the linkage dimensions of a hold-down toggle clamp",
   "lang": "en",
   "id": "./",
