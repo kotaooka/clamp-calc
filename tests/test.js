@@ -173,6 +173,14 @@ for (const key of ['arm', 'base']) {
   same('英語版：index.html の文に全部訳がある', built.missing, []);
   truthy('英語版：en/index.html が作り直されている', onDisk('en/index.html') === built.html);
   truthy('英語版：js/i18n-en.js が作り直されている', onDisk('js/i18n-en.js') === built.js);
+  {
+    let m = {};
+    try { m = JSON.parse(built.manifest); } catch (e) { /* 作られていない */ }
+    truthy('英語版：en/manifest.webmanifest が作り直されている', typeof built.manifest === 'string' && onDisk('en/manifest.webmanifest') === built.manifest);
+    check('英語版：en/manifest.webmanifest の lang', m.lang, 'en');
+    truthy('英語版：en/manifest.webmanifest の名前と説明に日本語が無い', m.name && !EN.JA.test(m.name + m.short_name + m.description));
+    truthy('英語版：en/index.html が en/manifest.webmanifest を指す', built.html.includes('<link rel="manifest" href="manifest.webmanifest">'));
+  }
   same('英語版：en/index.html に日本語が残っていない（言語のリンクを除く）',
     visible(built.html).replace('>日本語</a>', '></a>').split('\n').filter(l => EN.JA.test(l)), []);
   const lits = scan();
