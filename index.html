@@ -124,6 +124,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .figure { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); overflow: hidden; }
 .figure svg { display: block; width: 100%; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 #mech svg { max-height: 380px; }
+#mech:empty, #plot:empty { box-sizing: content-box; }
+#mech:empty { aspect-ratio: 560 / 360; max-height: 380px; }
+#plot:empty { aspect-ratio: 560 / 330; }
+@media (max-width: 547px), (min-width: 761px) and (max-width: 903px) { #plot:empty { aspect-ratio: 400 / 300; } }
 .figure .hd { cursor: grab; }
 .figure.dragging, .figure.dragging .hd { cursor: grabbing; }
 #plot svg { cursor: ew-resize; }
@@ -174,7 +178,7 @@ footer a { color: inherit; }
         <h2>クランプの形（ロックした姿勢）</h2>
         <div class="seg full" id="type" role="group" aria-label="ハンドルの付き方"><button type="button" data-v="arm" aria-pressed="true">押えアームに<br>ハンドルが付く</button><button type="button" data-v="base" aria-pressed="false">台座に<br>ハンドルが付く</button></div>
         <p class="hint">ハンドルを閉じてストッパに当たった姿勢の座標をmmで入れてください。Yは上向きです。図の ○ をドラッグしても変えられます。</p>
-        <table class="pts" id="pts"></table>
+        <table class="pts" id="pts"><tbody><tr><th></th><th>X [mm]</th><th>Y [mm]</th></tr><tr><th><b>A</b><small>押えアームの支点（台座）</small></th><td><input type="text" inputmode="decimal" id="p-A-0" aria-label="AのX"></td><td><input type="text" inputmode="decimal" id="p-A-1" aria-label="AのY"></td></tr><tr><th><b>B</b><small>押えアームとハンドルの結合点</small></th><td><input type="text" inputmode="decimal" id="p-B-0" aria-label="BのX"></td><td><input type="text" inputmode="decimal" id="p-B-1" aria-label="BのY"></td></tr><tr><th><b>C</b><small>ハンドルとリンクの結合点</small></th><td><input type="text" inputmode="decimal" id="p-C-0" aria-label="CのX"></td><td><input type="text" inputmode="decimal" id="p-C-1" aria-label="CのY"></td></tr><tr><th><b>D</b><small>リンクの支点（台座）</small></th><td><input type="text" inputmode="decimal" id="p-D-0" aria-label="DのX"></td><td><input type="text" inputmode="decimal" id="p-D-1" aria-label="DのY"></td></tr><tr><th><b>S</b><small>スピンドル先端（ワークに当たる点）</small></th><td><input type="text" inputmode="decimal" id="p-S-0" aria-label="SのX"></td><td><input type="text" inputmode="decimal" id="p-S-1" aria-label="SのY"></td></tr><tr><th><b>H</b><small>ハンドルの握り位置</small></th><td><input type="text" inputmode="decimal" id="p-H-0" aria-label="HのX"></td><td><input type="text" inputmode="decimal" id="p-H-1" aria-label="HのY"></td></tr></tbody></table>
         <div class="row"><button class="btn" type="button" id="example">例を入れる</button></div>
         <p class="hint">例の寸法は動きを見るための架空の値で、実在の製品の寸法ではありません。</p>
       </div>
@@ -221,11 +225,11 @@ footer a { color: inherit; }
         <div class="figure" id="mech"></div>
         <div class="legend"><span style="--c:var(--ink)">押えアーム</span><span style="--c:var(--accent)">ハンドル</span><span style="--c:var(--ink2)">リンク</span><span class="dash" style="--c:var(--muted)">死点の線（B–D）</span></div>
         <div class="slider">
-          <label for="ang" class="hint" id="angLabel">ハンドル角</label>
+          <label for="ang" class="hint" id="angLabel">ハンドル角（死点0°、閉じる向きが正）（ロック位置）</label>
           <input type="range" id="ang" min="0" max="1000" value="1000">
           <div class="row"><button class="btn" type="button" id="play">開閉を動かす</button><button class="btn" type="button" id="toLock">ロック位置に戻す</button></div>
         </div>
-        <div class="readout" id="readout"></div>
+        <div class="readout" id="readout"><div><span>ハンドル角</span><b>2.18</b> <small>°</small></div><div><span>締圧力</span><b>434</b> <small>N</small></div><div><span>操作力</span><b>-46.7</b> <small>N</small></div></div>
         <div class="msgs" id="msgs"></div>
       </div>
       <div class="box">
@@ -234,12 +238,12 @@ footer a { color: inherit; }
           <div class="seg" id="zoom" role="group" aria-label="グラフの範囲"><button type="button" data-v="near" aria-pressed="true">死点の付近</button><button type="button" data-v="all" aria-pressed="false">全開から</button></div>
         </div>
         <div class="figure" id="plot"></div>
-        <div class="legend"><span style="--c:var(--s1)">締圧力</span><span style="--c:var(--s2)">ハンドル操作力</span><span class="dash" id="handLegend" style="--c:var(--s2)" hidden>手で掛ける力</span><span class="dash" style="--c:var(--muted)">当たり始め・死点・ロック</span></div>
+        <div class="legend"><span style="--c:var(--s1)">締圧力</span><span style="--c:var(--s2)">ハンドル操作力</span><span class="dash" id="handLegend" style="--c:var(--s2)">手で掛ける力</span><span class="dash" style="--c:var(--muted)">当たり始め・死点・ロック</span></div>
         <p class="hint">横軸は死点を0° としたハンドル角で、閉じる向きが正です。操作力が負のところは、手を離してもハンドルが閉じる向きに回ります。グラフを横になぞると上の図も動きます。</p>
       </div>
       <div class="box">
         <h2>結果</h2>
-        <div id="res"></div>
+        <div id="res"><table class="res"><tbody><tr><th>最大締圧力<small>死点を通るとき（k × e）</small></th><td>1,200<span class="u">N</span><span class="judge ok">○ 許容内</span></td></tr><tr><th>ロック時の締圧力<small>死点越えでスピンドルが0.255 mm戻った分を引いた値</small></th><td>434<span class="u">N</span></td></tr><tr><th>死点越え角<small>ロック位置が死点を越えている角度（ハンドル）</small></th><td>2.18<span class="u">°</span></td></tr><tr><th>当たり始め<small>死点を0° としたハンドル角</small></th><td>-3.04<span class="u">°</span></td></tr><tr><th>最大ハンドル操作力<small>ハンドル角-1.65° のとき。握りにハンドルと直角に掛ける力</small></th><td>47.4<span class="u">N</span><span class="judge ok">○ 閉じられる</span></td></tr><tr><th>越えられる調整量の上限<small>手の力100 Nのとき。最大締圧力は2,012 N</small></th><td>0.671<span class="u">mm</span></td></tr><tr><th>死点でのリンク力<small>圧縮</small></th><td>3,210<span class="u">N</span></td></tr><tr><th>死点での支点Aの反力<small>押えアームの支点ピンに掛かる力</small></th><td>4,240<span class="u">N</span></td></tr><tr><th>許容値（保持力の換算）<small>スピンドル位置70.0 mmでの換算値</small></th><td>1,714<span class="u">N</span></td></tr><tr><th>押えアームの開き角<small>カタログ75.0° との差 -0.48°。全開でスピンドルが67.5 mm上がる</small></th><td>74.5<span class="u">°</span><span class="judge ok">○ カタログと合う</span></td></tr></tbody></table></div>
         <div class="row"><button class="btn" type="button" id="copy">結果をコピー（Excel用）</button></div>
       </div>
     </div>
