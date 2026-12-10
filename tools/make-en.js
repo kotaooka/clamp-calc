@@ -76,7 +76,8 @@ function build(src = load()) {
   if (!html.includes(mfFrom)) missing.add('（index.html に置き換える元が無い）' + mfFrom);
   html = html.replace(mfFrom, '<link rel="manifest" href="manifest.webmanifest">');
   const mf = JSON.parse(src.manifest);
-  for (const k of ['name', 'short_name', 'description']) mf[k] = tr(mf[k]);
+  for (const k of ['name', 'description']) mf[k] = tr(mf[k]);
+  mf.short_name = 'Clamp';
   Object.assign(mf, { lang: 'en', id: './', start_url: './', scope: './' });
   mf.icons = mf.icons.map(i => ({ ...i, src: '../' + i.src }));
   const manifest = JSON.stringify(mf, null, 2) + '\n';
